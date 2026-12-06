@@ -1119,6 +1119,23 @@ select:focus-visible {
   user-select: none;
 }
 
+/* Zero-re-render 60fps playback highlights toggled directly on SVG nodes */
+.score-measure.is-playing-measure > .score-measure-hl {
+  fill: rgba(217, 130, 43, 0.16) !important;
+  stroke: rgba(217, 130, 43, 0.72) !important;
+  stroke-dasharray: none !important;
+}
+
+.score-measure.is-replay-source > .score-measure-hl {
+  fill: rgba(217, 130, 43, 0.1) !important;
+  stroke: rgba(217, 130, 43, 0.55) !important;
+  stroke-dasharray: 4 3 !important;
+}
+
+.score-note.is-playing-note > .score-note-hit {
+  fill: rgba(230, 126, 34, 0.28) !important;
+}
+
 /* Mobile Floating New (+) Speed-Dial FAB */
 .mobile-fab-wrap,
 .mobile-fab-backdrop,

@@ -9,6 +9,7 @@ import {
   type TonbakPage,
 } from '../types/notation';
 import { computeBeamGroups, computeBeamSegments } from '../lib/beaming';
+import type { PlaybackPosition, TonbakPlayer } from '../lib/tonbakSynth';
 
 export interface ScoreSelection {
   measureStart: number;
@@ -21,6 +22,8 @@ interface ScoreViewProps {
   page: TonbakPage;
   selection: ScoreSelection | null;
   playingPosition: { measureIndex: number; sourceMeasureIndex?: number; noteId: string } | null;
+  /** Optional direct 60fps player subscription for zero-React-re-render highlight updates. */
+  livePlayer?: TonbakPlayer;
   onSelectNote: (measureIndex: number, noteId: string, shiftKey: boolean) => void;
   onSelectMeasure: (measureIndex: number, shiftKey: boolean) => void;
   onClearSelection?: () => void;
@@ -403,10 +406,11 @@ export function layoutSystems(
   return systems;
 }
 
-export const ScoreView: React.FC<ScoreViewProps> = ({
+export const ScoreView: React.FC<ScoreViewProps> = React.memo(({
   page,
   selection,
   playingPosition,
+  livePlayer,
   onSelectNote,
   onSelectMeasure,
   onClearSelection,
@@ -461,15 +465,13 @@ export const ScoreView: React.FC<ScoreViewProps> = ({
     }
   };
 
-  // Smoothly auto-scroll the score container when playback moves off-screen (especially on mobile)
-  useEffect(() => {
-    if (playingPosition === null) return;
+  const scrollMeasureIntoView = React.useCallback((measureIndex: number) => {
     const svgEl = internalSvgRef.current;
     if (!svgEl) return;
     const container = svgEl.closest('.score-scroll-area') as HTMLElement | null;
     if (!container) return;
     const measureEl = svgEl.querySelector<SVGGElement>(
-      `[data-measure-index="${playingPosition.measureIndex}"]`
+      `[data-measure-index="${measureIndex}"]`
     );
     if (!measureEl) return;
 
@@ -481,7 +483,76 @@ export const ScoreView: React.FC<ScoreViewProps> = ({
       const nextTop = Math.max(0, container.scrollTop + (mRect.top - cRect.top) - desiredOffset);
       container.scrollTo({ top: nextTop, behavior: 'smooth' });
     }
-  }, [playingPosition?.measureIndex]);
+  }, []);
+
+  // Direct 60fps DOM class toggling for playback highlight (0 React re-renders during fast 32nd-note passages!)
+  useEffect(() => {
+    if (!livePlayer) return;
+    let prevMeasureEl: SVGGElement | null = null;
+    let prevSourceEl: SVGGElement | null = null;
+    let prevNoteEl: SVGGElement | null = null;
+    let lastScrolledMeasure = -1;
+
+    const clearHighlights = () => {
+      prevMeasureEl?.classList.remove('is-playing-measure');
+      prevSourceEl?.classList.remove('is-replay-source');
+      prevNoteEl?.classList.remove('is-playing-note');
+      prevMeasureEl = null;
+      prevSourceEl = null;
+      prevNoteEl = null;
+      lastScrolledMeasure = -1;
+    };
+
+    const unsub = livePlayer.addStepListener((pos: PlaybackPosition | null) => {
+      const svgEl = internalSvgRef.current;
+      if (!svgEl || !pos) {
+        clearHighlights();
+        return;
+      }
+
+      const nextMeasureEl = svgEl.querySelector<SVGGElement>(
+        `[data-measure-index="${pos.measureIndex}"]`
+      );
+      if (nextMeasureEl !== prevMeasureEl) {
+        prevMeasureEl?.classList.remove('is-playing-measure');
+        nextMeasureEl?.classList.add('is-playing-measure');
+        prevMeasureEl = nextMeasureEl;
+      }
+
+      const isRepeat = pos.sourceMeasureIndex !== pos.measureIndex;
+      const nextSourceEl = isRepeat
+        ? svgEl.querySelector<SVGGElement>(`[data-measure-index="${pos.sourceMeasureIndex}"]`)
+        : null;
+      if (nextSourceEl !== prevSourceEl) {
+        prevSourceEl?.classList.remove('is-replay-source');
+        nextSourceEl?.classList.add('is-replay-source');
+        prevSourceEl = nextSourceEl;
+      }
+
+      const nextNoteEl = svgEl.querySelector<SVGGElement>(`[data-note-id="${pos.noteId}"]`);
+      if (nextNoteEl !== prevNoteEl) {
+        prevNoteEl?.classList.remove('is-playing-note');
+        nextNoteEl?.classList.add('is-playing-note');
+        prevNoteEl = nextNoteEl;
+      }
+
+      if (pos.measureIndex !== lastScrolledMeasure) {
+        lastScrolledMeasure = pos.measureIndex;
+        scrollMeasureIntoView(pos.measureIndex);
+      }
+    });
+
+    return () => {
+      unsub();
+      clearHighlights();
+    };
+  }, [livePlayer, page.id, scrollMeasureIntoView]);
+
+  // Fallback auto-scroll when controlled via `playingPosition` prop (e.g. SharedView)
+  useEffect(() => {
+    if (playingPosition === null) return;
+    scrollMeasureIntoView(playingPosition.measureIndex);
+  }, [playingPosition?.measureIndex, scrollMeasureIntoView]);
 
   const isMeasureSelected = (mIdx: number) =>
     selection !== null && mIdx >= selection.measureStart && mIdx <= selection.measureEnd;
@@ -652,37 +723,39 @@ export const ScoreView: React.FC<ScoreViewProps> = ({
 
                 return (
                   <g key={measure.id} data-measure-index={mIdx} className="score-measure">
-                    {/* Measure selection / playback / repeat-source highlight */}
-                    {(selectedMeasure || isMeasurePlaying || isReplaySource) && (
-                      <rect
-                        className="score-selection-highlight"
-                        x={mStartX + 1}
-                        y={sysTop + 20}
-                        width={Math.max(10, mWidth - 2)}
-                        height={SYSTEM_HEIGHT - 28}
-                        rx={5}
-                        fill={
-                          isMeasurePlaying
-                            ? 'rgba(217, 130, 43, 0.16)'
-                            : isReplaySource
-                              ? 'rgba(217, 130, 43, 0.10)'
-                              : 'rgba(156, 59, 30, 0.08)'
-                        }
-                        stroke={
-                          isMeasurePlaying
-                            ? 'rgba(217, 130, 43, 0.72)'
-                            : isReplaySource
-                              ? 'rgba(217, 130, 43, 0.55)'
-                              : 'rgba(156, 59, 30, 0.45)'
-                        }
-                        strokeWidth={1.3}
-                        strokeDasharray={
-                          isReplaySource || (selectedMeasure && !isMeasurePlaying)
-                            ? '4 3'
-                            : undefined
-                        }
-                      />
-                    )}
+                    {/* Measure selection / playback / repeat-source highlight (always mounted for 0-rerender CSS toggle) */}
+                    <rect
+                      className="score-selection-highlight score-measure-hl"
+                      x={mStartX + 1}
+                      y={sysTop + 20}
+                      width={Math.max(10, mWidth - 2)}
+                      height={SYSTEM_HEIGHT - 28}
+                      rx={5}
+                      fill={
+                        isMeasurePlaying
+                          ? 'rgba(217, 130, 43, 0.16)'
+                          : isReplaySource
+                            ? 'rgba(217, 130, 43, 0.10)'
+                            : selectedMeasure
+                              ? 'rgba(156, 59, 30, 0.08)'
+                              : 'transparent'
+                      }
+                      stroke={
+                        isMeasurePlaying
+                          ? 'rgba(217, 130, 43, 0.72)'
+                          : isReplaySource
+                            ? 'rgba(217, 130, 43, 0.55)'
+                            : selectedMeasure
+                              ? 'rgba(156, 59, 30, 0.45)'
+                              : 'transparent'
+                      }
+                      strokeWidth={1.3}
+                      strokeDasharray={
+                        isReplaySource || (selectedMeasure && !isMeasurePlaying)
+                          ? '4 3'
+                          : undefined
+                      }
+                    />
 
                     {/* Clickable measure number badge */}
                     <g
@@ -851,6 +924,7 @@ export const ScoreView: React.FC<ScoreViewProps> = ({
                           return (
                             <g
                               key={note.id}
+                              data-note-id={note.id}
                               className="score-note"
                               onClick={(e) => {
                                 e.stopPropagation();
@@ -860,6 +934,7 @@ export const ScoreView: React.FC<ScoreViewProps> = ({
                             >
                               {/* Generous invisible hit area */}
                               <rect
+                                className="score-note-hit"
                                 x={nx - 12}
                                 y={sysTop + 26}
                                 width={24}
@@ -1119,4 +1194,4 @@ export const ScoreView: React.FC<ScoreViewProps> = ({
       </svg>
     </div>
   );
-};
+});

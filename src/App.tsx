@@ -876,11 +876,8 @@ export function App() {
       }
 
       sharedTonbakPlayer.setCallbacks({
-        onStep: (measureIndex, sourceMeasureIndex, noteId) =>
-          setPlayingPosition({ measureIndex, sourceMeasureIndex, noteId }),
         onStateChange: (playing) => {
           setIsPlaying(playing);
-          if (!playing) setPlayingPosition(null);
         },
       });
       sharedTonbakPlayer.setOptions({ loop: loopPlayback, metronome: metronomeOn, volume });
@@ -1900,6 +1897,7 @@ export function App() {
                 page={activePage}
                 selection={selection}
                 playingPosition={playingPosition}
+                livePlayer={sharedTonbakPlayer}
                 onSelectNote={handleSelectNote}
                 onSelectMeasure={handleSelectMeasure}
                 onClearSelection={() => setSelection(null)}

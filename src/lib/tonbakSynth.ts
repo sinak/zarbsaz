@@ -690,6 +690,12 @@ export class TonbakSynth {
   }
 }
 
+export interface PlaybackPosition {
+  measureIndex: number;
+  sourceMeasureIndex: number;
+  noteId: string;
+}
+
 export interface PlayerCallbacks {
   onStep?: (measureIndex: number, sourceMeasureIndex: number, noteId: string) => void;
   onStateChange?: (isPlaying: boolean) => void;
@@ -697,11 +703,16 @@ export interface PlayerCallbacks {
 
 /**
  * Lookahead Web Audio playback scheduler for TonbakPage scores.
+ * Uses a single requestAnimationFrame loop locked to AudioContext.currentTime for UI highlights
+ * instead of per-note setTimeout timers, eliminating main-thread lag on fast 32nd-note passages.
  */
 export class TonbakPlayer {
   private synth: TonbakSynth;
   private timerId: number | null = null;
-  private uiTimers: number[] = [];
+  private rafId: number | null = null;
+  private uiQueue: Array<{ time: number; pos: PlaybackPosition }> = [];
+  private lastEmittedKey = '';
+  private stepListeners = new Set<(pos: PlaybackPosition | null) => void>();
   private isPlaying = false;
   private page: TonbakPage | null = null;
   private events: ScheduledEvent[] = [];
@@ -721,6 +732,42 @@ export class TonbakPlayer {
   public setCallbacks(cb: PlayerCallbacks) {
     this.callbacks = cb;
   }
+
+  /** Subscribe directly to 60fps audio-synced playback position updates (zero React re-render path). */
+  public addStepListener(fn: (pos: PlaybackPosition | null) => void): () => void {
+    this.stepListeners.add(fn);
+    return () => {
+      this.stepListeners.delete(fn);
+    };
+  }
+
+  private emitPosition(pos: PlaybackPosition | null) {
+    if (pos) {
+      const key = `${pos.measureIndex}:${pos.sourceMeasureIndex}:${pos.noteId}`;
+      if (key === this.lastEmittedKey) return;
+      this.lastEmittedKey = key;
+      this.callbacks.onStep?.(pos.measureIndex, pos.sourceMeasureIndex, pos.noteId);
+    } else {
+      this.lastEmittedKey = '';
+    }
+    this.stepListeners.forEach((fn) => fn(pos));
+  }
+
+  private pumpUiFrame = () => {
+    if (!this.isPlaying) {
+      this.rafId = null;
+      return;
+    }
+    const now = this.synth.getCurrentTime();
+    let latest: PlaybackPosition | null = null;
+    while (this.uiQueue.length > 0 && this.uiQueue[0].time <= now + 0.008) {
+      latest = this.uiQueue.shift()!.pos;
+    }
+    if (latest) {
+      this.emitPosition(latest);
+    }
+    this.rafId = window.requestAnimationFrame(this.pumpUiFrame);
+  };
 
   public setOptions(opts: { loop?: boolean; metronome?: boolean; volume?: number }) {
     if (typeof opts.loop === 'boolean') this.loop = opts.loop;
@@ -751,12 +798,15 @@ export class TonbakPlayer {
     this.quarterSec = quarterSec;
     this.nextEventIdx = 0;
     this.nextMetroBeat = 0;
+    this.uiQueue = [];
+    this.lastEmittedKey = '';
     this.startAudioTime = this.synth.getCurrentTime() + 0.08;
     this.isPlaying = true;
     this.callbacks.onStateChange?.(true);
 
     this.scheduleTick();
     this.timerId = window.setInterval(() => this.scheduleTick(), 25);
+    this.rafId = window.requestAnimationFrame(this.pumpUiFrame);
   }
 
   public stop(notify = true) {
@@ -764,9 +814,13 @@ export class TonbakPlayer {
       window.clearInterval(this.timerId);
       this.timerId = null;
     }
-    this.uiTimers.forEach((id) => window.clearTimeout(id));
-    this.uiTimers = [];
+    if (this.rafId !== null) {
+      window.cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+    this.uiQueue = [];
     this.isPlaying = false;
+    this.emitPosition(null);
     if (notify) {
       this.callbacks.onStateChange?.(false);
     }
@@ -803,13 +857,14 @@ export class TonbakPlayer {
       const noteTime = this.startAudioTime + ev.startSec;
       this.synth.triggerNote(ev.note, noteTime, ev.durationSec);
 
-      const delayMs = Math.max(0, (noteTime - now) * 1000);
-      const timer = window.setTimeout(() => {
-        if (this.isPlaying) {
-          this.callbacks.onStep?.(ev.measureIndex, ev.sourceMeasureIndex, ev.note.id);
-        }
-      }, delayMs);
-      this.uiTimers.push(timer);
+      this.uiQueue.push({
+        time: noteTime,
+        pos: {
+          measureIndex: ev.measureIndex,
+          sourceMeasureIndex: ev.sourceMeasureIndex,
+          noteId: ev.note.id,
+        },
+      });
 
       this.nextEventIdx += 1;
     }
