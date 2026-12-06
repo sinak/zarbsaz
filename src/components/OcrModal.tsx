@@ -547,7 +547,7 @@ export const OcrModal: React.FC<OcrModalProps> = ({
               onClick={() => void handleRunBatchOcr()}
             >
               {isScanning
-                ? `Scanning… (${scanElapsedSec}s)`
+                ? `Scanning… (${scanElapsedSec >= 60 ? `${Math.floor(scanElapsedSec / 60)}m ${scanElapsedSec % 60}s` : `${scanElapsedSec}s`})`
                 : `OCR ${pendingCount || queue.length} Page${(pendingCount || queue.length) === 1 ? '' : 's'}`}
             </button>
           </div>
@@ -676,8 +676,8 @@ export const OcrModal: React.FC<OcrModalProps> = ({
               ) : (
                 <div className="ocr-score-placeholder">
                   {activeItem.status === 'scanning'
-                    ? `Reading staves, beams, and tonbak symbols (${scanElapsedSec}s)… Full book pages can take up to 60 seconds.`
-                    : 'Click "OCR" above to extract all measures and notes (takes ~20–60 seconds per page).'}
+                    ? `Reading staves, beams, and tonbak symbols (${scanElapsedSec >= 60 ? `${Math.floor(scanElapsedSec / 60)}m ${scanElapsedSec % 60}s` : `${scanElapsedSec}s`})… Dense book pages can take 2+ minutes — please keep this tab open.`
+                    : 'Click "OCR" above to transcribe all measures and notes (dense pages can take 1–2+ minutes).'}
                 </div>
               )}
             </div>
