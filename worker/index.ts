@@ -801,7 +801,7 @@ export default {
         let contentText = '';
         let usedModel = body.model || '';
         if (provider === 'openrouter') {
-          usedModel = body.model || 'google/gemini-2.5-flash';
+          usedModel = body.model || 'google/gemini-3.8-flash';
           const upstream = await fetch('https://openrouter.ai/api/v1/chat/completions', {
             method: 'POST',
             headers: {

@@ -629,13 +629,13 @@ export const OcrModal: React.FC<OcrModalProps> = ({
                 value={provider}
                 onChange={(e) => setProvider(e.target.value as 'openrouter' | 'gemini' | 'openai')}
               >
-                <option value="openrouter">OpenRouter (Gemini 2.5 Flash)</option>
+                <option value="openrouter">OpenRouter (Gemini 3.8 Flash)</option>
                 <option value="gemini">Google Gemini Direct</option>
                 <option value="openai">OpenAI (GPT-4o mini)</option>
               </select>
             </label>
             <label className="ocr-key-input-wrap">
-              API Key {serverHasKey ? '(optional — local env key detected)' : '(required)'}
+              API Key {serverHasKey ? '(optional — server key configured ✓)' : '(required)'}
               <input
                 type="password"
                 placeholder="Paste API key or leave blank to use environment key"
