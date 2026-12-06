@@ -284,24 +284,31 @@ export function App() {
   const loadAccountLibrary = useCallback(async () => {
     try {
       const lib = await api.getLibrary();
-      setBooks(lib.books);
-      setPages(lib.pieces);
-      setSharedBooks(lib.sharedBooks);
-      setSharedBookPieces(lib.sharedBookPieces);
-      setSharedPieces(lib.sharedPieces);
-      setSnippets(lib.snippets);
-      if (lib.books.length > 0) {
-        setExpandedBooks((prev) => ({ ...prev, [lib.books[0].id]: true }));
+      const booksList = Array.isArray(lib.books) ? lib.books : [];
+      const piecesList = Array.isArray(lib.pieces) ? lib.pieces : [];
+      const sharedBooksList = Array.isArray(lib.sharedBooks) ? lib.sharedBooks : [];
+      const sharedBookPiecesList = Array.isArray(lib.sharedBookPieces) ? lib.sharedBookPieces : [];
+      const sharedPiecesList = Array.isArray(lib.sharedPieces) ? lib.sharedPieces : [];
+      const snippetsList = Array.isArray(lib.snippets) ? lib.snippets : [];
+
+      setBooks(booksList);
+      setPages(piecesList);
+      setSharedBooks(sharedBooksList);
+      setSharedBookPieces(sharedBookPiecesList);
+      setSharedPieces(sharedPiecesList);
+      setSnippets(snippetsList);
+      if (booksList.length > 0) {
+        setExpandedBooks((prev) => ({ ...prev, [booksList[0].id]: true }));
       }
-      const allLoaded = [...lib.pieces, ...lib.sharedBookPieces, ...lib.sharedPieces];
+      const allLoaded = [...piecesList, ...sharedBookPiecesList, ...sharedPiecesList];
       const pending = pendingUrlRestoreRef.current;
       const matched = pending.pageId ? allLoaded.find((p) => p.id === pending.pageId) : undefined;
       if (matched) {
         setActivePageId(matched.id);
         setSelection(resolveUrlSelection(matched, pending));
         pendingUrlRestoreRef.current = { pageId: null };
-      } else if (lib.pieces.length > 0) {
-        setActivePageId(lib.pieces[0].id);
+      } else if (piecesList.length > 0) {
+        setActivePageId(piecesList[0].id);
       }
     } catch {
       // ignore

@@ -427,6 +427,9 @@ export default {
         return json({
           books: (booksRes.results || []).map(rowToBook),
           pieces: (piecesRes.results || []).map(rowToPiece),
+          sharedBooks,
+          sharedBookPieces,
+          sharedPieces: (sharedPiecesRes.results || []).map(rowToPiece),
           snippets: (snipsRes.results || []).map((r) => ({
             id: String(r.id),
             ownerId: String(r.owner_id),
@@ -435,11 +438,6 @@ export default {
             measures: JSON.parse(String(r.measures_json || '[]')),
             createdAt: Number(r.created_at),
           })),
-          sharedWithMe: {
-            books: sharedBooks,
-            bookPieces: sharedBookPieces,
-            pieces: (sharedPiecesRes.results || []).map(rowToPiece),
-          },
         });
       }
 
