@@ -343,4 +343,16 @@ describe('OCR JSON normalization & copy-paste cloning', () => {
     expect(notes[2].stroke).toBe('bak_pelang');
     expect(notes[3].rizStyle).toBe('pelang');
   });
+
+  it('auto-infers 2/4 time signature on continuation OCR pages with 16 thirty-second notes per bar', () => {
+    const sixteen32nds = Array.from({ length: 16 }, (_, i) => ({
+      stroke: i % 2 === 0 ? 'bak_r' : 'pelang_l',
+      duration: 'thirtysecond',
+    }));
+    const page = normalizeOcrPage({
+      title: 'Page 53',
+      measures: [{ notes: sixteen32nds }],
+    });
+    expect(page.timeSignature).toEqual({ numerator: 2, denominator: 4 });
+  });
 });

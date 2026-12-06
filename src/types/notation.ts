@@ -372,14 +372,15 @@ export function normalizeOcrPage(raw: unknown, fallbackTitle = 'Imported Page', 
     ? obj.timeSignature
     : {}) as Record<string, unknown>;
 
-  const numerator =
-    typeof tsRaw.numerator === 'number' && tsRaw.numerator >= 1 && tsRaw.numerator <= 16
-      ? Math.round(tsRaw.numerator)
-      : 6;
-  const denominator =
-    typeof tsRaw.denominator === 'number' && [2, 4, 8, 16].includes(tsRaw.denominator)
-      ? tsRaw.denominator
-      : 8;
+  const hasExplicitTs =
+    typeof tsRaw.numerator === 'number' &&
+    tsRaw.numerator >= 1 &&
+    tsRaw.numerator <= 16 &&
+    typeof tsRaw.denominator === 'number' &&
+    [2, 4, 8, 16].includes(tsRaw.denominator);
+
+  let numerator = hasExplicitTs ? Math.round(tsRaw.numerator as number) : 6;
+  let denominator = hasExplicitTs ? (tsRaw.denominator as number) : 8;
 
   const tempo =
     typeof obj.tempo === 'number' && obj.tempo >= 30 && obj.tempo <= 240
@@ -479,6 +480,30 @@ export function normalizeOcrPage(raw: unknown, fallbackTitle = 'Imported Page', 
         { id: createId('n'), stroke: 'bak_r', duration: 'eighth' },
       ],
     });
+  }
+
+  // If the OCR model omitted timeSignature (common on continuation book pages),
+  // infer it from the first non-repeat measure's actual quarter-note beat sum!
+  if (!hasExplicitTs) {
+    const firstFull = measures.find((m) => !m.isRepeatPrevious && m.notes.length > 0);
+    if (firstFull) {
+      const qBeats = firstFull.notes.reduce((sum, note) => sum + getNoteQuarterBeats(note), 0);
+      if (Math.abs(qBeats - 2) < 0.05) {
+        numerator = 2;
+        denominator = 4;
+      } else if (Math.abs(qBeats - 3) < 0.05) {
+        // 3 quarter beats: 6/8 if mostly eighths/16ths, 3/4 if quarters
+        const hasEighths = firstFull.notes.some((n) => n.duration === 'eighth' || n.duration === 'sixteenth');
+        numerator = hasEighths ? 6 : 3;
+        denominator = hasEighths ? 8 : 4;
+      } else if (Math.abs(qBeats - 4) < 0.05) {
+        numerator = 4;
+        denominator = 4;
+      } else if (Math.abs(qBeats - 6) < 0.05) {
+        numerator = 6;
+        denominator = 4;
+      }
+    }
   }
 
   const barsPerLine = Array.isArray(obj.barsPerLine)

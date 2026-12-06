@@ -555,23 +555,24 @@ export class TonbakSynth {
     // In My Tonbak and Teacher's Kit, pelang_r / pelang_l are real recorded 4-finger cascade samples,
     // so play them directly! Other built-in kits synthesize the 4-finger cascade.
     if (stroke === 'pelang_r' || stroke === 'pelang_l') {
-      const isGrace = (options.durationSec ?? 0.2) < 0.08;
+      const dur = options.durationSec ?? 0.2;
+      const isFast = dur < 0.14;
       if (this.activeKit === 'my_tonbak' || this.activeKit === 'teacher') {
         this.playRoundRobinSample(ctx, stroke, time, {
-          gain: isGrace ? humanVel * 0.88 : humanVel,
-          rate: isGrace ? 1.08 : 1.0,
-          maxDurationSec: isGrace ? 0.14 : undefined,
+          gain: isFast ? humanVel * 0.88 : humanVel,
+          rate: isFast ? Math.min(1.35, 1.08 + (0.14 - dur) * 1.8) : 1.0,
+          maxDurationSec: isFast ? Math.max(0.075, Math.min(0.14, dur * 1.35)) : undefined,
         });
         return;
       }
 
-      const stepSec = isGrace ? 0.013 : 0.018;
+      const stepSec = isFast ? 0.013 : 0.018;
       const fingerGains = [0.56, 0.72, 0.86, 1.0];
       const fingerRates = [1.08, 1.04, 1.0, 0.96];
       for (let f = 0; f < 4; f += 1) {
         const ft = Math.max(ctx.currentTime + 0.002, time + f * stepSec);
         this.playRoundRobinSample(ctx, stroke, ft, {
-          gain: humanVel * fingerGains[f] * (isGrace ? 0.76 : 0.88),
+          gain: humanVel * fingerGains[f] * (isFast ? 0.76 : 0.88),
           rate: fingerRates[f],
           softenHz: 5800,
           maxDurationSec: 0.085,

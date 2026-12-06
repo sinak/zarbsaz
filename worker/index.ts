@@ -15,24 +15,37 @@ Analyze the uploaded sheet music photo and transcribe EVERY measure on the page 
 
 Notation guide for this book:
 - Single-line percussion staff with percussion clef ||.
-- Time signature at top-left (e.g. 6/8, 2/4, 4/4, 3/4, 6/4) and optional tempo marking.
-- Stroke symbols ABOVE each notehead:
+- Time signature: read from top-left if printed (e.g. 6/8, 2/4, 4/4, 3/4, 6/4). If NO time signature is printed (continuation page), INFER it from the total beat duration of each measure:
+  - 16 thirty-second notes (two 8-note beamed groups) or 8 sixteenth notes (two 4-note groups) = 2/4 (tempo ~64, tempoBeat "quarter").
+  - 6 eighth notes (two 3-note groups) or 12 sixteenth notes (two 6-note groups) = 6/8 (tempo ~96, tempoBeat "dotted-quarter").
+  - 6 quarter beats per measure = 6/4 (tempo ~96, tempoBeat "quarter").
+- ALWAYS include "barsPerLine": an array with the exact number of measures printed on each staff line from top to bottom (e.g. [2, 2, 2, 2, 2, 2, 2, 2, 2] for 9 lines of 2 bars).
+- Stroke symbols ABOVE each notehead (pay close attention to curved arcs ◠ above ^ and v, and dots above v):
   - "tom": dotless curved hook (تُم — center bass stroke)
-  - "bak_r": caret ^ (right-hand Bak; placement "center" for ^+, "edge" for ^̄)
-  - "bak_l": plain inverted caret v with NO dot (left-hand Bak; finger "=" for 2-finger center Bak)
+  - "bak_r": plain caret ^ WITHOUT arc (right-hand Bak; placement "center" for ^+, "edge" for ^̄)
+  - "bak_l": plain inverted caret v WITHOUT dot and WITHOUT arc (left-hand Bak; finger "=" for 2-finger center Bak)
   - "pelang": inverted caret v WITH dot above v̇ (left-hand finger click; finger "1"=pinky, "2", "3", "=")
   - "bak_pelang": dotted × (×̇ — simultaneous Bak R + Pelang L)
-  - "pelang_r": caret ^ with curved arc above (right-hand 4-finger cascade)
-  - "pelang_l": inverted caret v with curved arc above (left-hand 4-finger cascade)
+  - "pelang_r": caret ^ WITH curved arc ◠ above it (right-hand 4-finger cascade)
+  - "pelang_l": inverted caret v WITH curved arc ◠ above it (left-hand 4-finger cascade)
   - "chap": caret ^ with horizontal bar above (^̄ — right-hand edge Bak)
   - "riz": ^v with tremolo slashes (rizStyle "edge" for plain ^v, "pelang" for ^v̇, "full" for curved-arc ◠^v)
   - "eshareh": S-shaped soft Tom grace note before a Riz
   - "rest": rhythmic rest
 - Grace notes: put preceding small beamed/slurred notes in "graceNotes" on the main note.
 - Measure repeat sign: % -> "isRepeatPrevious": true, "repeatBars": 1 (or 2 if vertical barline runs through %).
-- Durations: "whole", "half", "quarter", "eighth", "sixteenth", "thirtysecond".
+- Durations: "whole", "half", "quarter", "eighth" (1 beam/flag), "sixteenth" (2 beams), "thirtysecond" (3 beams).
 
-Return ONLY raw JSON (no markdown fences) with keys: title, subtitle, timeSignature, tempo, tempoBeat, barsPerLine, measures.`;
+Return ONLY raw JSON (no markdown fences) matching:
+{
+  "title": "string",
+  "subtitle": "string",
+  "timeSignature": { "numerator": 2, "denominator": 4 },
+  "tempo": 64,
+  "tempoBeat": "quarter",
+  "barsPerLine": [2, 2],
+  "measures": [{ "isRepeatPrevious": false, "repeatBars": 1, "notes": [{ "stroke": "tom", "duration": "thirtysecond" }] }]
+}`;
 
 function genId(prefix: string): string {
   return `${prefix}_${Date.now().toString(36)}_${crypto.randomBytes(4).toString('hex')}`;
