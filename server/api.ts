@@ -507,7 +507,7 @@ export function createApiMiddleware(workspaceRoot: string, store: ZarbSazStore) 
         let usedModel = body.model || '';
 
         if (provider === 'openrouter') {
-          usedModel = body.model || 'google/gemini-3.8-flash';
+          usedModel = body.model || '~google/gemini-flash-latest';
           const upstream = await fetch('https://openrouter.ai/api/v1/chat/completions', {
             method: 'POST',
             headers: {
@@ -541,7 +541,7 @@ export function createApiMiddleware(workspaceRoot: string, store: ZarbSazStore) 
           }
           contentText = data.choices?.[0]?.message?.content || '';
         } else if (provider === 'gemini') {
-          usedModel = body.model || 'gemini-2.5-flash';
+          usedModel = body.model || 'gemini-flash-latest';
           const match = body.imageDataUrl.match(/^data:(image\/[^;]+);base64,(.+)$/);
           if (!match) return sendJson(res, 400, { error: 'Invalid base64 image data URL' });
           const [, mimeType, base64Data] = match;

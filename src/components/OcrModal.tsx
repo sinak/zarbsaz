@@ -590,7 +590,7 @@ export const OcrModal: React.FC<OcrModalProps> = ({
                 value={provider}
                 onChange={(e) => setProvider(e.target.value as 'openrouter' | 'gemini' | 'openai')}
               >
-                <option value="openrouter">OpenRouter (Gemini 3.8 Flash)</option>
+                <option value="openrouter">OpenRouter (Gemini Flash Latest)</option>
                 <option value="gemini">Google Gemini Direct</option>
                 <option value="openai">OpenAI (GPT-4o mini)</option>
               </select>
