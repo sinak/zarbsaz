@@ -232,7 +232,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({ open, onClose, onTry
 
           {slide === 1 && (
             <>
-              <span className="welcome-kicker">AI Vision + Offline OMR</span>
+              <span className="welcome-kicker">AI Vision OCR</span>
               <h2 id="welcome-dialog-title">Snap a photo or drop in a PDF</h2>
               <p>
                 Take a photo of any book page on your phone or upload a multi-page PDF. ZarbSaz

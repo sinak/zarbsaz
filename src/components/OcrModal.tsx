@@ -4,7 +4,6 @@ import {
   Camera,
   FileText,
   Sparkles,
-  Cpu,
   Play,
   Square,
   Check,
@@ -21,7 +20,6 @@ import {
   type TonbakBook,
   type TonbakPage,
 } from '../types/notation';
-import { runLocalTonbakOmr } from '../lib/localOmr';
 import { renderPdfToImages } from '../lib/pdfImport';
 import { sharedTonbakPlayer } from '../lib/tonbakSynth';
 import { ScoreView } from './ScoreView';
@@ -75,7 +73,6 @@ export const OcrModal: React.FC<OcrModalProps> = ({
   const [bookPhotos, setBookPhotos] = useState<BookPhoto[]>([]);
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [activeQueueId, setActiveQueueId] = useState<string | null>(null);
-  const [ocrMode, setOcrMode] = useState<'vision' | 'local'>('vision');
   const [serverHasKey, setServerHasKey] = useState<boolean>(false);
   const [showKeySettings, setShowKeySettings] = useState(false);
   const [provider, setProvider] = useState<'openrouter' | 'gemini' | 'openai'>('openrouter');
@@ -160,7 +157,6 @@ export const OcrModal: React.FC<OcrModalProps> = ({
         (data: { hasOpenRouterKey?: boolean; hasGeminiKey?: boolean; hasOpenAIKey?: boolean }) => {
           const hasAny = Boolean(data.hasOpenRouterKey || data.hasGeminiKey || data.hasOpenAIKey);
           setServerHasKey(hasAny);
-          if (!hasAny) setOcrMode('local');
         }
       )
       .catch(() => setServerHasKey(false));
@@ -283,55 +279,38 @@ export const OcrModal: React.FC<OcrModalProps> = ({
       );
 
       try {
-        if (ocrMode === 'vision') {
-          const resized = await downscaleDataUrl(item.imageDataUrl, 1600);
-          const res = await fetch('/api/ocr', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              imageDataUrl: resized,
-              provider,
-              apiKey: customApiKey.trim() || undefined,
-            }),
-          });
-          const data = (await res.json()) as {
-            parsed?: unknown;
-            model?: string;
-            error?: string;
-          };
-          if (!res.ok || !data.parsed) {
-            throw new Error(data.error || 'Vision OCR failed');
-          }
-          const page = normalizeOcrPage(data.parsed, item.name, resized);
-          const noteCount = page.measures.reduce((sum, m) => sum + m.notes.length, 0);
-          setQueue((prev) =>
-            prev.map((q) =>
-              q.id === item.id
-                ? {
-                    ...q,
-                    status: 'done',
-                    page,
-                    summary: `AI Vision (${data.model || provider}): ${page.measures.length} bars, ${noteCount} notes`,
-                  }
-                : q
-            )
-          );
-        } else {
-          const result = await runLocalTonbakOmr(item.imageDataUrl, item.name);
-          setQueue((prev) =>
-            prev.map((q) =>
-              q.id === item.id
-                ? {
-                    ...q,
-                    status: 'done',
-                    page: result.page,
-                    overlayUrl: result.overlayDataUrl,
-                    summary: `Local OMR: ${result.stats.stavesDetected} staves, ${result.stats.measuresDetected} bars, ${result.stats.notesDetected} notes`,
-                  }
-                : q
-            )
-          );
+        const resized = await downscaleDataUrl(item.imageDataUrl, 1600);
+        const res = await fetch('/api/ocr', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            imageDataUrl: resized,
+            provider,
+            apiKey: customApiKey.trim() || undefined,
+          }),
+        });
+        const data = (await res.json()) as {
+          parsed?: unknown;
+          model?: string;
+          error?: string;
+        };
+        if (!res.ok || !data.parsed) {
+          throw new Error(data.error || 'Vision OCR failed');
         }
+        const page = normalizeOcrPage(data.parsed, item.name, resized);
+        const noteCount = page.measures.reduce((sum, m) => sum + m.notes.length, 0);
+        setQueue((prev) =>
+          prev.map((q) =>
+            q.id === item.id
+              ? {
+                  ...q,
+                  status: 'done',
+                  page,
+                  summary: `AI Vision (${data.model || provider}): ${page.measures.length} bars, ${noteCount} notes`,
+                }
+              : q
+          )
+        );
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         setQueue((prev) =>
@@ -532,38 +511,22 @@ export const OcrModal: React.FC<OcrModalProps> = ({
 
         {/* Engine Selection & Destination Row */}
         <div className="ocr-controls-row">
-          <div className="ocr-mode-pills" role="group" aria-label="OCR engine">
-            <button
-              type="button"
-              className="mode-pill"
-              aria-pressed={ocrMode === 'vision'}
-              onClick={() => setOcrMode('vision')}
-            >
+          <div className="ocr-mode-pills">
+            <span className="mode-pill" aria-pressed="true" style={{ cursor: 'default' }}>
               <Sparkles size={14} aria-hidden="true" />
-              <span>AI Vision OCR {serverHasKey ? '(Ready)' : ''}</span>
-            </button>
-            <button
-              type="button"
-              className="mode-pill"
-              aria-pressed={ocrMode === 'local'}
-              onClick={() => setOcrMode('local')}
-            >
-              <Cpu size={14} aria-hidden="true" />
-              <span>Local Offline OMR</span>
-            </button>
+              <span>AI Vision OCR {serverHasKey ? '(Ready ✓)' : ''}</span>
+            </span>
           </div>
 
           <div className="ocr-action-right">
-            {ocrMode === 'vision' && (
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => setShowKeySettings((v) => !v)}
-              >
-                <Settings2 size={14} aria-hidden="true" />
-                <span>API Key</span>
-              </button>
-            )}
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setShowKeySettings((v) => !v)}
+            >
+              <Settings2 size={14} aria-hidden="true" />
+              <span>{serverHasKey ? 'API Key ✓' : 'API Key'}</span>
+            </button>
             <button
               type="button"
               className="btn-primary"
@@ -572,9 +535,7 @@ export const OcrModal: React.FC<OcrModalProps> = ({
             >
               {isScanning
                 ? 'Scanning queue…'
-                : ocrMode === 'vision'
-                  ? `OCR ${pendingCount || queue.length} Page${(pendingCount || queue.length) === 1 ? '' : 's'}`
-                  : `Offline OMR (${pendingCount || queue.length})`}
+                : `OCR ${pendingCount || queue.length} Page${(pendingCount || queue.length) === 1 ? '' : 's'}`}
             </button>
           </div>
         </div>
@@ -621,7 +582,7 @@ export const OcrModal: React.FC<OcrModalProps> = ({
           )}
         </div>
 
-        {showKeySettings && ocrMode === 'vision' && (
+        {showKeySettings && (
           <div className="ocr-key-panel">
             <label>
               Provider
@@ -650,18 +611,6 @@ export const OcrModal: React.FC<OcrModalProps> = ({
           <div className="ocr-error" role="alert">
             <AlertCircle size={16} aria-hidden="true" />
             <span>{globalError || activeItem?.error}</span>
-            {ocrMode === 'vision' && (
-              <button
-                type="button"
-                className="btn-link"
-                onClick={() => {
-                  setOcrMode('local');
-                  setGlobalError(null);
-                }}
-              >
-                Switch to Local Offline OMR
-              </button>
-            )}
           </div>
         )}
 
@@ -715,9 +664,7 @@ export const OcrModal: React.FC<OcrModalProps> = ({
                 <div className="ocr-score-placeholder">
                   {activeItem.status === 'scanning'
                     ? 'Analyzing staves, beams, and tonbak symbols…'
-                    : ocrMode === 'vision'
-                      ? 'Click "OCR" above to extract all measures and notes.'
-                      : 'Click "Offline OMR" above to extract all measures and notes.'}
+                    : 'Click "OCR" above to extract all measures and notes.'}
                 </div>
               )}
             </div>
