@@ -86,9 +86,22 @@ export const OcrModal: React.FC<OcrModalProps> = ({
   const [newBookTitle, setNewBookTitle] = useState('');
 
   const [isScanning, setIsScanning] = useState(false);
+  const [scanElapsedSec, setScanElapsedSec] = useState(0);
   const [pdfProgress, setPdfProgress] = useState<string | null>(null);
   const [globalError, setGlobalError] = useState<string | null>(null);
   const [isPreviewPlaying, setIsPreviewPlaying] = useState(false);
+
+  useEffect(() => {
+    if (!isScanning) {
+      setScanElapsedSec(0);
+      return;
+    }
+    const start = Date.now();
+    const id = window.setInterval(() => {
+      setScanElapsedSec(Math.floor((Date.now() - start) / 1000));
+    }, 500);
+    return () => window.clearInterval(id);
+  }, [isScanning]);
 
   const activeItem = queue.find((q) => q.id === activeQueueId) || queue[0] || null;
   const completedPages = queue.filter((q) => q.status === 'done' && q.page).map((q) => q.page!);
@@ -534,7 +547,7 @@ export const OcrModal: React.FC<OcrModalProps> = ({
               onClick={() => void handleRunBatchOcr()}
             >
               {isScanning
-                ? 'Scanning queue…'
+                ? `Scanning… (${scanElapsedSec}s)`
                 : `OCR ${pendingCount || queue.length} Page${(pendingCount || queue.length) === 1 ? '' : 's'}`}
             </button>
           </div>
@@ -663,8 +676,8 @@ export const OcrModal: React.FC<OcrModalProps> = ({
               ) : (
                 <div className="ocr-score-placeholder">
                   {activeItem.status === 'scanning'
-                    ? 'Analyzing staves, beams, and tonbak symbols…'
-                    : 'Click "OCR" above to extract all measures and notes.'}
+                    ? `Reading staves, beams, and tonbak symbols (${scanElapsedSec}s)… Full book pages can take up to 60 seconds.`
+                    : 'Click "OCR" above to extract all measures and notes (takes ~20–60 seconds per page).'}
                 </div>
               )}
             </div>
