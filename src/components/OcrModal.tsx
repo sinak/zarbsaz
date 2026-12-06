@@ -284,9 +284,12 @@ export const OcrModal: React.FC<OcrModalProps> = ({
 
     setIsScanning(true);
     setGlobalError(null);
+    setActiveQueueId((prev) => prev || targets[0].id);
 
-    for (const item of targets) {
-      setActiveQueueId(item.id);
+    const MAX_CONCURRENCY = 4;
+    let nextIdx = 0;
+
+    const scanOne = async (item: QueueItem) => {
       setQueue((prev) =>
         prev.map((q) => (q.id === item.id ? { ...q, status: 'scanning', error: undefined } : q))
       );
@@ -330,7 +333,18 @@ export const OcrModal: React.FC<OcrModalProps> = ({
           prev.map((q) => (q.id === item.id ? { ...q, status: 'error', error: msg } : q))
         );
       }
-    }
+    };
+
+    const worker = async () => {
+      while (nextIdx < targets.length) {
+        const item = targets[nextIdx];
+        nextIdx += 1;
+        await scanOne(item);
+      }
+    };
+
+    const workerCount = Math.min(MAX_CONCURRENCY, targets.length);
+    await Promise.all(Array.from({ length: workerCount }, () => worker()));
 
     setIsScanning(false);
   };
