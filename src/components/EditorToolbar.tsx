@@ -278,6 +278,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
                   {stroke === 'rest' && '𝄽'}
                 </span>
                 <span className="tb-btn-label">{info.label}</span>
+                <kbd className="tb-kbd" aria-hidden="true">{info.shortcut}</kbd>
               </button>
             );
           })}
@@ -300,6 +301,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
                 onClick={() => onSelectDuration(dur)}
               >
                 <span className="tb-dur-glyph">{meta.short}</span>
+                <kbd className="tb-kbd" aria-hidden="true">{meta.shortcut}</kbd>
               </button>
             );
           })}

@@ -1284,6 +1284,26 @@ select:focus-visible {
   font-size: 0.71rem;
 }
 
+.tb-kbd {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 4px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-panel);
+  color: var(--ink-muted);
+  opacity: 0.85;
+}
+
+.tb-btn[aria-pressed='true'] .tb-kbd {
+  border-color: var(--accent);
+  color: var(--accent-hover);
+  background: var(--bg-card);
+  opacity: 1;
+}
+
 .tb-dur-glyph {
   font-family: ui-monospace, SFMono-Regular, monospace;
   font-size: 0.76rem;
@@ -2306,6 +2326,10 @@ select:focus-visible {
   .tb-stroke-btn {
     min-width: 44px;
     padding: 3px 7px;
+  }
+
+  .tb-kbd {
+    display: none;
   }
 
   .score-scroll-area {

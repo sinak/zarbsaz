@@ -57,6 +57,13 @@ import {
   type TonbakKitId,
 } from './lib/tonbakSynth';
 import { buildScoreUrl, parseScoreUrl, resolveUrlSelection } from './lib/urlState';
+import {
+  buildShiftNoteSelection,
+  deleteSelectedNotes,
+  extractSelectedNotes,
+  getNormalizedNoteRange,
+  insertNotesWithBarReflow,
+} from './lib/editorOps';
 import { useTheme } from './lib/theme';
 import { ScoreView, type ScoreSelection } from './components/ScoreView';
 import { EditorToolbar } from './components/EditorToolbar';
@@ -476,11 +483,18 @@ export function App() {
 
   const handleSelectNote = useCallback(
     (measureIndex: number, noteId: string, shiftKey: boolean) => {
-      if (shiftKey && selection) {
-        setSelection({
-          measureStart: Math.min(selection.measureStart, measureIndex),
-          measureEnd: Math.max(selection.measureEnd, measureIndex),
-        });
+      if (shiftKey && selection && activePage) {
+        const nextSel = buildShiftNoteSelection(
+          activePage.measures,
+          selection,
+          measureIndex,
+          noteId
+        );
+        setSelection(nextSel);
+        if (nextSel.noteId) {
+          const count = extractSelectedNotes(activePage.measures, nextSel).length;
+          announce(`Selected ${count} note${count === 1 ? '' : 's'} (Cmd/Ctrl+C to copy)`);
+        }
         return;
       }
       setSelection({ measureStart: measureIndex, measureEnd: measureIndex, noteId });
@@ -500,7 +514,7 @@ export function App() {
         );
       }
     },
-    [activePage, selection]
+    [activePage, selection, announce]
   );
 
   const handleSelectMeasure = useCallback(
@@ -595,34 +609,56 @@ export function App() {
   const handleInsertNote = useCallback(
     (targetMeasureIdx?: number) => {
       if (!activePage || isActivePageReadOnly) return;
-      const mIdx = targetMeasureIdx ?? selection?.measureStart ?? activePage.measures.length - 1;
+      const range = getNormalizedNoteRange(activePage.measures, selection);
+      const mIdx =
+        targetMeasureIdx ??
+        (range ? range.endMeasure : selection?.measureEnd ?? activePage.measures.length - 1);
+      const targetMeasure = activePage.measures[mIdx];
+      if (!targetMeasure) return;
+
+      const insertPos =
+        targetMeasureIdx === undefined && range && range.endMeasure === mIdx
+          ? range.endNoteIndex + 1
+          : targetMeasure.notes.length;
+
       const newNote: TonbakNote = {
         id: createId('n'),
         stroke: activeStroke,
         duration: activeDuration,
-        finger: activeStroke === 'bak_l' ? '2' : undefined,
+        finger: activeStroke === 'pelang' ? '2' : undefined,
         tremolo: activeStroke === 'riz',
       };
 
+      const { measures: nextMeasures, insertedLocations, addedBars } = insertNotesWithBarReflow(
+        activePage.measures,
+        activePage.timeSignature,
+        mIdx,
+        insertPos,
+        [newNote]
+      );
+
       updateActivePage((page) => ({
         ...page,
-        measures: page.measures.map((m, idx) => {
-          if (idx !== mIdx) return m;
-          const notes = [...m.notes];
-          if (selection?.noteId && idx === selection.measureStart) {
-            const pos = notes.findIndex((n) => n.id === selection.noteId);
-            notes.splice(pos >= 0 ? pos + 1 : notes.length, 0, newNote);
-          } else {
-            notes.push(newNote);
-          }
-          return { ...m, isRepeatPrevious: false, notes };
-        }),
+        measures: nextMeasures,
       }));
 
-      setSelection({ measureStart: mIdx, measureEnd: mIdx, noteId: newNote.id });
+      const landed = insertedLocations[0];
+      const landedMeasure = landed ? landed.measureIndex : mIdx;
+      setSelection({ measureStart: landedMeasure, measureEnd: landedMeasure, noteId: newNote.id });
+      if (addedBars > 0) {
+        announce(`Inserted note and pushed overflow into bar ${landedMeasure + 1}`);
+      }
       sharedTonbakSynth.triggerNote(newNote, sharedTonbakSynth.getCurrentTime() + 0.01, 0.25);
     },
-    [activeStroke, activeDuration, selection, activePage, isActivePageReadOnly, updateActivePage]
+    [
+      activeStroke,
+      activeDuration,
+      selection,
+      activePage,
+      isActivePageReadOnly,
+      updateActivePage,
+      announce,
+    ]
   );
 
   const handleAddMeasure = useCallback(() => {
@@ -674,16 +710,17 @@ export function App() {
     if (!selection || !activePage || isActivePageReadOnly) return;
 
     if (selection.noteId) {
+      const { measures: nextMeasures, removedCount } = deleteSelectedNotes(
+        activePage.measures,
+        selection
+      );
+      if (removedCount === 0) return;
       updateActivePage((page) => ({
         ...page,
-        measures: page.measures.map((m, idx) =>
-          idx !== selection.measureStart
-            ? m
-            : { ...m, notes: m.notes.filter((n) => n.id !== selection.noteId) }
-        ),
+        measures: nextMeasures,
       }));
       setSelection({ measureStart: selection.measureStart, measureEnd: selection.measureStart });
-      announce('Deleted note');
+      announce(`Deleted ${removedCount} note${removedCount === 1 ? '' : 's'}`);
       return;
     }
 
@@ -713,17 +750,19 @@ export function App() {
   const handleCopySection = useCallback(() => {
     if (!selection || !activePage) return;
     if (selection.noteId) {
-      const note = activePage.measures[selection.measureStart]?.notes.find(
-        (n) => n.id === selection.noteId
-      );
-      if (!note) return;
+      const selectedNotes = extractSelectedNotes(activePage.measures, selection);
+      if (selectedNotes.length === 0) return;
       setClipboard({
         kind: 'notes',
         sourceTitle: activePage.title,
         timeSignature: activePage.timeSignature,
-        notes: [cloneNoteWithNewIds(note)],
+        notes: selectedNotes.map(cloneNoteWithNewIds),
       });
-      announce(`Copied ${STROKE_INFO[note.stroke].label} note from "${activePage.title}"`);
+      announce(
+        selectedNotes.length === 1
+          ? `Copied ${STROKE_INFO[selectedNotes[0].stroke].label} note from "${activePage.title}"`
+          : `Copied ${selectedNotes.length} notes from "${activePage.title}"`
+      );
       return;
     }
 
@@ -747,21 +786,57 @@ export function App() {
       if (!clipboard || !activePage || isActivePageReadOnly) return;
 
       if (clipboard.kind === 'notes' && clipboard.notes?.length) {
-        const mIdx = selection?.measureStart ?? activePage.measures.length - 1;
         const freshNotes = clipboard.notes.map(cloneNoteWithNewIds);
+        const range = getNormalizedNoteRange(activePage.measures, selection);
+
+        let baseMeasures = activePage.measures;
+        let targetM = range ? range.endMeasure : selection?.measureEnd ?? activePage.measures.length - 1;
+        let insertPos =
+          range ? range.endNoteIndex + 1 : activePage.measures[targetM]?.notes.length ?? 0;
+
+        if (mode === 'replace' && selection?.noteId && range) {
+          const deleted = deleteSelectedNotes(activePage.measures, selection);
+          baseMeasures = deleted.measures;
+          targetM = range.startMeasure;
+          insertPos = range.startNoteIndex;
+        }
+
+        const { measures: nextMeasures, insertedLocations, addedBars } = insertNotesWithBarReflow(
+          baseMeasures,
+          activePage.timeSignature,
+          targetM,
+          insertPos,
+          freshNotes
+        );
+
         updateActivePage((page) => ({
           ...page,
-          measures: page.measures.map((m, idx) => {
-            if (idx !== mIdx) return m;
-            const nextNotes = [...m.notes];
-            const pos = selection?.noteId
-              ? nextNotes.findIndex((n) => n.id === selection.noteId)
-              : nextNotes.length - 1;
-            nextNotes.splice(pos + 1, 0, ...freshNotes);
-            return { ...m, isRepeatPrevious: false, notes: nextNotes };
-          }),
+          measures: nextMeasures,
         }));
-        announce(`Pasted ${freshNotes.length} note(s) into measure ${mIdx + 1}`);
+
+        if (insertedLocations.length === 1) {
+          const only = insertedLocations[0];
+          setSelection({
+            measureStart: only.measureIndex,
+            measureEnd: only.measureIndex,
+            noteId: only.noteId,
+          });
+        } else if (insertedLocations.length > 1) {
+          const first = insertedLocations[0];
+          const last = insertedLocations[insertedLocations.length - 1];
+          setSelection({
+            measureStart: first.measureIndex,
+            measureEnd: last.measureIndex,
+            noteId: first.noteId,
+            noteEndId: last.noteId,
+          });
+        }
+
+        announce(
+          addedBars > 0
+            ? `Pasted ${freshNotes.length} note(s) and created ${addedBars} new bar(s) for overflow`
+            : `Pasted ${freshNotes.length} note(s) into measure ${targetM + 1}`
+        );
         return;
       }
 
@@ -1150,6 +1225,8 @@ export function App() {
       if (k === 't') handleSelectStroke('tom');
       else if (k === 'r') handleSelectStroke('bak_r');
       else if (k === 'l') handleSelectStroke('bak_l');
+      else if (k === 'k') handleSelectStroke('pelang');
+      else if (k === 'x') handleSelectStroke('bak_pelang');
       else if (k === 'p') handleSelectStroke('pelang_r');
       else if (k === 'o') handleSelectStroke('pelang_l');
       else if (k === 'c') handleSelectStroke('chap');

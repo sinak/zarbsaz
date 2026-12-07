@@ -9,13 +9,16 @@ import {
   type TonbakPage,
 } from '../types/notation';
 import { computeBeamGroups, computeBeamSegments } from '../lib/beaming';
+import { getNormalizedNoteRange, isNoteInRange } from '../lib/editorOps';
 import type { PlaybackPosition, TonbakPlayer } from '../lib/tonbakSynth';
 
 export interface ScoreSelection {
   measureStart: number;
   measureEnd: number;
-  /** When set, a specific note inside `measureStart` is selected */
+  /** When set, a specific note (or start of a Shift+Click note range) inside `measureStart` is selected */
   noteId?: string;
+  /** When set alongside `noteId`, selects every note from `(measureStart, noteId)` through `(measureEnd, noteEndId)` inclusive */
+  noteEndId?: string;
 }
 
 interface ScoreViewProps {
@@ -554,8 +557,16 @@ export const ScoreView: React.FC<ScoreViewProps> = React.memo(({
     scrollMeasureIntoView(playingPosition.measureIndex);
   }, [playingPosition?.measureIndex, scrollMeasureIntoView]);
 
+  const noteRange = useMemo(
+    () => getNormalizedNoteRange(page.measures, selection),
+    [page.measures, selection]
+  );
+
   const isMeasureSelected = (mIdx: number) =>
-    selection !== null && mIdx >= selection.measureStart && mIdx <= selection.measureEnd;
+    selection !== null &&
+    !selection.noteId &&
+    mIdx >= selection.measureStart &&
+    mIdx <= selection.measureEnd;
 
   return (
     <div className="score-paper-wrap">
@@ -894,8 +905,7 @@ export const ScoreView: React.FC<ScoreViewProps> = React.memo(({
                         {/* Notes & Rests */}
                         {measure.notes.map((note, nIdx) => {
                           const nx = noteXs[nIdx];
-                          const isNoteSelected =
-                            selection?.noteId === note.id && selection.measureStart === mIdx;
+                          const isNoteSelected = isNoteInRange(noteRange, mIdx, nIdx);
                           const isNotePlaying =
                             (playingPosition?.measureIndex === mIdx ||
                               effectiveSourceIdx === mIdx) &&
