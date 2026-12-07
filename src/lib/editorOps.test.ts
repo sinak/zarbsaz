@@ -5,6 +5,8 @@ import {
   deleteSelectedNotes,
   extractSelectedNotes,
   insertNotesWithBarReflow,
+  moveSelectedNotes,
+  moveSelectedNotesVertically,
 } from './editorOps';
 
 function makeNote(id: string, stroke: TonbakNote['stroke'] = 'tom', duration: TonbakNote['duration'] = 'eighth'): TonbakNote {
@@ -107,5 +109,64 @@ describe('insertNotesWithBarReflow', () => {
     expect(measures[0].notes.map((n) => n.id)).toEqual(['a1', 'a2', 'a3', 'a4', 'a5', 'a6']);
     expect(measures[1].notes.map((n) => n.id)).toEqual(['new1']);
     expect(measures[2].isRepeatPrevious).toBe(true);
+  });
+});
+
+describe('moveSelectedNotes (ArrowLeft / ArrowRight / ArrowUp / ArrowDown)', () => {
+  it('moves a single note left and right within a bar and across a barline', () => {
+    const bars = [makeSixEightBar('m1', 'a', 3), makeSixEightBar('m2', 'b', 3)];
+
+    // Move a3 right across the barline into m2
+    const r1 = moveSelectedNotes(bars, { measureStart: 0, measureEnd: 0, noteId: 'a3' }, 'right');
+    expect(r1.moved).toBe(true);
+    expect(r1.measures[0].notes.map((n) => n.id)).toEqual(['a1', 'a2', 'b1']);
+    expect(r1.measures[1].notes.map((n) => n.id)).toEqual(['a3', 'b2', 'b3']);
+    expect(r1.selection).toEqual({ measureStart: 1, measureEnd: 1, noteId: 'a3', noteEndId: undefined });
+
+    // Move a3 back left across the barline into m1
+    const r2 = moveSelectedNotes(r1.measures, r1.selection, 'left');
+    expect(r2.moved).toBe(true);
+    expect(r2.measures[0].notes.map((n) => n.id)).toEqual(['a1', 'a2', 'a3']);
+    expect(r2.measures[1].notes.map((n) => n.id)).toEqual(['b1', 'b2', 'b3']);
+    expect(r2.selection).toEqual({ measureStart: 0, measureEnd: 0, noteId: 'a3', noteEndId: undefined });
+  });
+
+  it('moves a Shift+Click note range together as a block', () => {
+    const bars = [makeSixEightBar('m1', 'a', 4)];
+    const r = moveSelectedNotes(
+      bars,
+      { measureStart: 0, measureEnd: 0, noteId: 'a2', noteEndId: 'a3' },
+      'left'
+    );
+    expect(r.moved).toBe(true);
+    expect(r.measures[0].notes.map((n) => n.id)).toEqual(['a2', 'a3', 'a1', 'a4']);
+    expect(r.selection).toEqual({ measureStart: 0, measureEnd: 0, noteId: 'a2', noteEndId: 'a3' });
+  });
+
+  it('moves a selected note up and down between staff rows', () => {
+    const bars = [
+      makeSixEightBar('m0', 'a', 3),
+      makeSixEightBar('m1', 'b', 3),
+      makeSixEightBar('m2', 'c', 3),
+      makeSixEightBar('m3', 'd', 3),
+    ];
+    const systems = [{ measureIndices: [0, 1] }, { measureIndices: [2, 3] }];
+
+    // Move d2 (row 1, col 1, idx 1) up to row 0, col 1 (m1)
+    const up = moveSelectedNotesVertically(
+      bars,
+      { measureStart: 3, measureEnd: 3, noteId: 'd2' },
+      systems,
+      'up'
+    );
+    expect(up.moved).toBe(true);
+    expect(up.selection?.measureStart).toBe(1);
+    expect(up.measures[1].notes.map((n) => n.id)).toContain('d2');
+
+    // Move it back down to row 1, col 1 (m3)
+    const down = moveSelectedNotesVertically(up.measures, up.selection, systems, 'down');
+    expect(down.moved).toBe(true);
+    expect(down.selection?.measureStart).toBe(3);
+    expect(down.measures[3].notes.map((n) => n.id)).toContain('d2');
   });
 });

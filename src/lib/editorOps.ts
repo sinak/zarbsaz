@@ -291,3 +291,302 @@ export function insertNotesWithBarReflow(
 
   return { measures: next, insertedLocations, addedBars };
 }
+
+/**
+ * Move the currently selected note (or Shift+Click note range) one slot left or right.
+ * Within a bar, shifts the selected block past its immediate neighbor.
+ * Across a barline, swaps with the adjacent bar's edge note (keeping bar lengths balanced)
+ * or moves into an empty adjacent non-repeat bar.
+ */
+export function moveSelectedNotes(
+  measures: Measure[],
+  selection: ScoreSelection | null,
+  direction: 'left' | 'right'
+): {
+  measures: Measure[];
+  selection: ScoreSelection | null;
+  moved: boolean;
+} {
+  const range = getNormalizedNoteRange(measures, selection);
+  if (!range || !selection?.noteId) {
+    return { measures, selection, moved: false };
+  }
+
+  // Flatten all non-repeat note slots with their bar capacities (note counts) so moving
+  // any single note or contiguous range across barlines preserves every bar's note count.
+  const nonRepeatIndices: number[] = [];
+  const flatNotes: TonbakNote[] = [];
+  const barCounts: number[] = [];
+  let flatStart = -1;
+  let flatEnd = -1;
+
+  for (let mIdx = 0; mIdx < measures.length; mIdx += 1) {
+    const m = measures[mIdx];
+    if (m.isRepeatPrevious) continue;
+    nonRepeatIndices.push(mIdx);
+    barCounts.push(m.notes.length);
+    for (let nIdx = 0; nIdx < m.notes.length; nIdx += 1) {
+      if (mIdx === range.startMeasure && nIdx === range.startNoteIndex) {
+        flatStart = flatNotes.length;
+      }
+      if (mIdx === range.endMeasure && nIdx === range.endNoteIndex) {
+        flatEnd = flatNotes.length;
+      }
+      flatNotes.push(m.notes[nIdx]);
+    }
+  }
+
+  if (flatStart < 0 || flatEnd < 0) {
+    return { measures, selection, moved: false };
+  }
+
+  // Handle moving into an adjacent empty non-repeat bar if we're at the edge of a bar
+  if (direction === 'left' && range.startNoteIndex === 0) {
+    const posInNonRepeat = nonRepeatIndices.indexOf(range.startMeasure);
+    if (posInNonRepeat > 0 && barCounts[posInNonRepeat - 1] === 0 && range.startMeasure === range.endMeasure) {
+      const prevBarIdx = nonRepeatIndices[posInNonRepeat - 1];
+      const movedBlock = measures[range.startMeasure].notes.slice(
+        range.startNoteIndex,
+        range.endNoteIndex + 1
+      );
+      const nextMeasures = measures.map((m, idx) => {
+        if (idx === prevBarIdx) return { ...m, notes: [...m.notes, ...movedBlock] };
+        if (idx === range.startMeasure) {
+          return {
+            ...m,
+            notes: m.notes.filter((_, i) => i < range.startNoteIndex || i > range.endNoteIndex),
+          };
+        }
+        return m;
+      });
+      return {
+        measures: nextMeasures,
+        selection: {
+          measureStart: prevBarIdx,
+          measureEnd: prevBarIdx,
+          noteId: movedBlock[0].id,
+          noteEndId: movedBlock.length > 1 ? movedBlock[movedBlock.length - 1].id : undefined,
+        },
+        moved: true,
+      };
+    }
+  }
+
+  if (
+    direction === 'right' &&
+    range.endNoteIndex === measures[range.endMeasure].notes.length - 1
+  ) {
+    const posInNonRepeat = nonRepeatIndices.indexOf(range.endMeasure);
+    if (
+      posInNonRepeat >= 0 &&
+      posInNonRepeat < nonRepeatIndices.length - 1 &&
+      barCounts[posInNonRepeat + 1] === 0 &&
+      range.startMeasure === range.endMeasure
+    ) {
+      const nextBarIdx = nonRepeatIndices[posInNonRepeat + 1];
+      const movedBlock = measures[range.startMeasure].notes.slice(
+        range.startNoteIndex,
+        range.endNoteIndex + 1
+      );
+      const nextMeasures = measures.map((m, idx) => {
+        if (idx === nextBarIdx) return { ...m, notes: [...movedBlock, ...m.notes] };
+        if (idx === range.startMeasure) {
+          return {
+            ...m,
+            notes: m.notes.filter((_, i) => i < range.startNoteIndex || i > range.endNoteIndex),
+          };
+        }
+        return m;
+      });
+      return {
+        measures: nextMeasures,
+        selection: {
+          measureStart: nextBarIdx,
+          measureEnd: nextBarIdx,
+          noteId: movedBlock[0].id,
+          noteEndId: movedBlock.length > 1 ? movedBlock[movedBlock.length - 1].id : undefined,
+        },
+        moved: true,
+      };
+    }
+  }
+
+  if (direction === 'left' && flatStart === 0) {
+    return { measures, selection, moved: false };
+  }
+  if (direction === 'right' && flatEnd === flatNotes.length - 1) {
+    return { measures, selection, moved: false };
+  }
+
+  const reordered = [...flatNotes];
+  const blockLen = flatEnd - flatStart + 1;
+  const block = reordered.splice(flatStart, blockLen);
+  const newFlatStart = direction === 'left' ? flatStart - 1 : flatStart + 1;
+  reordered.splice(newFlatStart, 0, ...block);
+
+  // Re-pack notes back into the non-repeat bars preserving each bar's count
+  const nextMeasures = measures.map((m) => ({ ...m }));
+  let cursor = 0;
+  let newStartMeasure = range.startMeasure;
+  let newEndMeasure = range.endMeasure;
+  const startId = block[0].id;
+  const endId = block[block.length - 1].id;
+
+  for (let i = 0; i < nonRepeatIndices.length; i += 1) {
+    const mIdx = nonRepeatIndices[i];
+    const count = barCounts[i];
+    const slice = reordered.slice(cursor, cursor + count);
+    cursor += count;
+    nextMeasures[mIdx] = { ...nextMeasures[mIdx], notes: slice };
+    if (slice.some((n) => n.id === startId)) newStartMeasure = mIdx;
+    if (slice.some((n) => n.id === endId)) newEndMeasure = mIdx;
+  }
+
+  return {
+    measures: nextMeasures,
+    selection: {
+      measureStart: newStartMeasure,
+      measureEnd: newEndMeasure,
+      noteId: startId,
+      noteEndId: block.length > 1 ? endId : undefined,
+    },
+    moved: true,
+  };
+}
+
+/**
+ * Move the selected note (or Shift+Click note range) one staff row up or down
+ * based on the current `systems` layout (measureIndices per row).
+ */
+export function moveSelectedNotesVertically(
+  measures: Measure[],
+  selection: ScoreSelection | null,
+  systems: Array<{ measureIndices: number[] }>,
+  direction: 'up' | 'down'
+): {
+  measures: Measure[];
+  selection: ScoreSelection | null;
+  moved: boolean;
+} {
+  const range = getNormalizedNoteRange(measures, selection);
+  if (!range || !selection?.noteId || systems.length < 2) {
+    return { measures, selection, moved: false };
+  }
+
+  const curSysIdx = systems.findIndex((s) => s.measureIndices.includes(range.startMeasure));
+  if (curSysIdx < 0) return { measures, selection, moved: false };
+
+  const targetSysIdx = direction === 'up' ? curSysIdx - 1 : curSysIdx + 1;
+  if (targetSysIdx < 0 || targetSysIdx >= systems.length) {
+    return { measures, selection, moved: false };
+  }
+
+  const curCol = systems[curSysIdx].measureIndices.indexOf(range.startMeasure);
+  const targetRow = systems[targetSysIdx].measureIndices;
+  const preferredCol = Math.min(Math.max(0, curCol), targetRow.length - 1);
+
+  // Pick the preferred column in the target row, or nearest non-repeat bar in that row
+  let targetMeasureIdx = targetRow[preferredCol];
+  if (measures[targetMeasureIdx]?.isRepeatPrevious) {
+    const fallback = targetRow.find((idx) => !measures[idx]?.isRepeatPrevious);
+    if (fallback === undefined) return { measures, selection, moved: false };
+    targetMeasureIdx = fallback;
+  }
+
+  // Flatten all non-repeat notes so moving between rows keeps every bar's note count intact
+  const nonRepeatIndices: number[] = [];
+  const flatNotes: TonbakNote[] = [];
+  const barCounts: number[] = [];
+  const barFlatStarts = new Map<number, number>();
+  let flatStart = -1;
+  let flatEnd = -1;
+
+  for (let mIdx = 0; mIdx < measures.length; mIdx += 1) {
+    const m = measures[mIdx];
+    if (m.isRepeatPrevious) continue;
+    nonRepeatIndices.push(mIdx);
+    barFlatStarts.set(mIdx, flatNotes.length);
+    barCounts.push(m.notes.length);
+    for (let nIdx = 0; nIdx < m.notes.length; nIdx += 1) {
+      if (mIdx === range.startMeasure && nIdx === range.startNoteIndex) {
+        flatStart = flatNotes.length;
+      }
+      if (mIdx === range.endMeasure && nIdx === range.endNoteIndex) {
+        flatEnd = flatNotes.length;
+      }
+      flatNotes.push(m.notes[nIdx]);
+    }
+  }
+
+  if (flatStart < 0 || flatEnd < 0) return { measures, selection, moved: false };
+
+  const targetBarStart = barFlatStarts.get(targetMeasureIdx);
+  if (targetBarStart === undefined) return { measures, selection, moved: false };
+
+  const targetBarLen = measures[targetMeasureIdx].notes.length;
+
+  // If the target bar is empty, move the selected block directly into it
+  if (targetBarLen === 0 && range.startMeasure === range.endMeasure) {
+    const movedBlock = measures[range.startMeasure].notes.slice(
+      range.startNoteIndex,
+      range.endNoteIndex + 1
+    );
+    const nextMeasures = measures.map((m, idx) => {
+      if (idx === targetMeasureIdx) return { ...m, notes: [...movedBlock] };
+      if (idx === range.startMeasure) {
+        return {
+          ...m,
+          notes: m.notes.filter((_, i) => i < range.startNoteIndex || i > range.endNoteIndex),
+        };
+      }
+      return m;
+    });
+    return {
+      measures: nextMeasures,
+      selection: {
+        measureStart: targetMeasureIdx,
+        measureEnd: targetMeasureIdx,
+        noteId: movedBlock[0].id,
+        noteEndId: movedBlock.length > 1 ? movedBlock[movedBlock.length - 1].id : undefined,
+      },
+      moved: true,
+    };
+  }
+
+  const desiredNoteIdx = Math.min(range.startNoteIndex, Math.max(0, targetBarLen - 1));
+  const rawTargetFlat = targetBarStart + desiredNoteIdx;
+  const blockLen = flatEnd - flatStart + 1;
+
+  const reordered = [...flatNotes];
+  const block = reordered.splice(flatStart, blockLen);
+  const insertFlat = Math.max(0, Math.min(reordered.length, rawTargetFlat));
+  reordered.splice(insertFlat, 0, ...block);
+
+  const nextMeasures = measures.map((m) => ({ ...m }));
+  let cursor = 0;
+  let newStartMeasure = range.startMeasure;
+  let newEndMeasure = range.endMeasure;
+  const startId = block[0].id;
+  const endId = block[block.length - 1].id;
+
+  for (let i = 0; i < nonRepeatIndices.length; i += 1) {
+    const mIdx = nonRepeatIndices[i];
+    const count = barCounts[i];
+    const slice = reordered.slice(cursor, cursor + count);
+    cursor += count;
+    nextMeasures[mIdx] = { ...nextMeasures[mIdx], notes: slice };
+    if (slice.some((n) => n.id === startId)) newStartMeasure = mIdx;
+    if (slice.some((n) => n.id === endId)) newEndMeasure = mIdx;
+  }
+
+  return {
+    measures: nextMeasures,
+    selection: {
+      measureStart: newStartMeasure,
+      measureEnd: newEndMeasure,
+      noteId: startId,
+      noteEndId: block.length > 1 ? endId : undefined,
+    },
+    moved: true,
+  };
+}

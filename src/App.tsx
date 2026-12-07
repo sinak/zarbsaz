@@ -63,9 +63,11 @@ import {
   extractSelectedNotes,
   getNormalizedNoteRange,
   insertNotesWithBarReflow,
+  moveSelectedNotes,
+  moveSelectedNotesVertically,
 } from './lib/editorOps';
 import { useTheme } from './lib/theme';
-import { ScoreView, type ScoreSelection } from './components/ScoreView';
+import { ScoreView, layoutSystems, type ScoreSelection } from './components/ScoreView';
 import { EditorToolbar } from './components/EditorToolbar';
 import { OcrModal, type BulkImportResult } from './components/OcrModal';
 import { AuthModal } from './components/AuthModal';
@@ -746,6 +748,44 @@ export function App() {
     announce(`Deleted ${count} measure(s)`);
   }, [selection, activePage, isActivePageReadOnly, updateActivePage, announce]);
 
+  const handleMoveSelectedNotes = useCallback(
+    (direction: 'left' | 'right' | 'up' | 'down') => {
+      if (!activePage || !selection?.noteId || isActivePageReadOnly) return;
+      const res =
+        direction === 'left' || direction === 'right'
+          ? moveSelectedNotes(activePage.measures, selection, direction)
+          : (() => {
+              const isDesktop =
+                typeof window === 'undefined' ||
+                typeof window.matchMedia !== 'function' ||
+                window.matchMedia('(min-width: 901px)').matches;
+              const effectiveBarsPerLine = isDesktop
+                ? activePage.barsPerLine
+                : activePage.barsPerLine?.length === 1 && activePage.barsPerLine[0] <= 2
+                  ? activePage.barsPerLine
+                  : undefined;
+              const systems = layoutSystems(
+                activePage.measures,
+                effectiveBarsPerLine,
+                isDesktop ? undefined : { maxBarsPerLine: 2, maxSystemWeight: 8.2 }
+              );
+              return moveSelectedNotesVertically(
+                activePage.measures,
+                selection,
+                systems,
+                direction
+              );
+            })();
+      if (!res.moved) return;
+      updateActivePage((page) => ({
+        ...page,
+        measures: res.measures,
+      }));
+      setSelection(res.selection);
+    },
+    [activePage, selection, isActivePageReadOnly, updateActivePage]
+  );
+
   // Copy & Paste sections across pages (works even from shared read-only pages!)
   const handleCopySection = useCallback(() => {
     if (!selection || !activePage) return;
@@ -1220,6 +1260,26 @@ export function App() {
         handleDeleteSelected();
         return;
       }
+      if (
+        (e.key === 'ArrowLeft' ||
+          e.key === 'ArrowRight' ||
+          e.key === 'ArrowUp' ||
+          e.key === 'ArrowDown') &&
+        selection?.noteId &&
+        !(e.target as HTMLElement)?.closest('[role="toolbar"]')
+      ) {
+        e.preventDefault();
+        const dir =
+          e.key === 'ArrowLeft'
+            ? 'left'
+            : e.key === 'ArrowRight'
+              ? 'right'
+              : e.key === 'ArrowUp'
+                ? 'up'
+                : 'down';
+        handleMoveSelectedNotes(dir);
+        return;
+      }
 
       const k = e.key.toLowerCase();
       if (k === 't') handleSelectStroke('tom');
@@ -1254,6 +1314,8 @@ export function App() {
     handlePlay,
     handleInsertNote,
     handleDeleteSelected,
+    handleMoveSelectedNotes,
+    selection?.noteId,
     handleSelectStroke,
     handleSelectDuration,
   ]);
