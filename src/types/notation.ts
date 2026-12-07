@@ -136,7 +136,7 @@ export const STROKE_INFO: Record<StrokeType, StrokeInfo> = {
     persian: 'تُم',
     shortcut: 'T',
     description: 'Deep center bass stroke (dotless hook)',
-    color: '#9c3b1e',
+    color: 'var(--stroke-tom)',
   },
   bak_r: {
     type: 'bak_r',
@@ -144,7 +144,7 @@ export const STROKE_INFO: Record<StrokeType, StrokeInfo> = {
     persian: 'بک راست',
     shortcut: 'R',
     description: 'Right-hand rim stroke (^)',
-    color: '#1e4d6b',
+    color: 'var(--stroke-bak-r)',
   },
   bak_l: {
     type: 'bak_l',
@@ -152,7 +152,7 @@ export const STROKE_INFO: Record<StrokeType, StrokeInfo> = {
     persian: 'بک چپ',
     shortcut: 'L',
     description: 'Left-hand Bak stroke (v, no dot; v⁼ = 2-finger center Bak)',
-    color: '#2d6a4f',
+    color: 'var(--stroke-bak-l)',
   },
   pelang: {
     type: 'pelang',
@@ -160,7 +160,7 @@ export const STROKE_INFO: Record<StrokeType, StrokeInfo> = {
     persian: 'پلنگ چپ',
     shortcut: 'K',
     description: 'Left-hand finger click (v̇ with finger 1=pinky, 2, 3, =)',
-    color: '#1b7a5a',
+    color: 'var(--stroke-pelang)',
   },
   bak_pelang: {
     type: 'bak_pelang',
@@ -168,7 +168,7 @@ export const STROKE_INFO: Record<StrokeType, StrokeInfo> = {
     persian: 'بک و پلنگ',
     shortcut: 'X',
     description: 'Simultaneous Bak R + Pelang L (×̇)',
-    color: '#8c4a27',
+    color: 'var(--stroke-bak-pelang)',
   },
   pelang_r: {
     type: 'pelang_r',
@@ -176,7 +176,7 @@ export const STROKE_INFO: Record<StrokeType, StrokeInfo> = {
     persian: 'اشاره راست',
     shortcut: 'P',
     description: 'Right-hand 4-finger cascade (◠^)',
-    color: '#7a4988',
+    color: 'var(--stroke-pelang-r)',
   },
   pelang_l: {
     type: 'pelang_l',
@@ -184,7 +184,7 @@ export const STROKE_INFO: Record<StrokeType, StrokeInfo> = {
     persian: 'اشاره چپ',
     shortcut: 'O',
     description: 'Left-hand 4-finger cascade (◠v)',
-    color: '#6b4c7a',
+    color: 'var(--stroke-pelang-l)',
   },
   chap: {
     type: 'chap',
@@ -192,7 +192,7 @@ export const STROKE_INFO: Record<StrokeType, StrokeInfo> = {
     persian: 'بک لبه',
     shortcut: 'C',
     description: 'Right-hand Bak at the edge (^̄)',
-    color: '#8f5b14',
+    color: 'var(--stroke-chap)',
   },
   riz: {
     type: 'riz',
@@ -200,7 +200,7 @@ export const STROKE_INFO: Record<StrokeType, StrokeInfo> = {
     persian: 'ریز',
     shortcut: 'Z',
     description: 'Alternating roll (^v edge, ^v̇ bak+pelang, or ◠^v 4-finger)',
-    color: '#b0413e',
+    color: 'var(--stroke-riz)',
   },
   eshareh: {
     type: 'eshareh',
@@ -208,7 +208,7 @@ export const STROKE_INFO: Record<StrokeType, StrokeInfo> = {
     persian: 'تُم اشاره',
     shortcut: 'E',
     description: 'Soft Tom lead-in before a Riz (S)',
-    color: '#5a6270',
+    color: 'var(--stroke-eshareh)',
   },
   rest: {
     type: 'rest',
@@ -216,7 +216,7 @@ export const STROKE_INFO: Record<StrokeType, StrokeInfo> = {
     persian: 'سکوت',
     shortcut: '0',
     description: 'Silence / rhythmic rest',
-    color: '#73706a',
+    color: 'var(--stroke-rest)',
   },
 };
 

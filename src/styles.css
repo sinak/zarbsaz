@@ -1,8 +1,17 @@
 :root {
+  color-scheme: light dark;
+
+  /* Light defaults (also used as fallback for browsers without light-dark()) */
   --bg-app: #f3ede2;
   --bg-surface: #faf6ee;
   --bg-panel: #efe7d8;
   --bg-card: #ffffff;
+  --bg-subtle: #f5efe4;
+  --bg-stage: #e6ddd0;
+  --bg-footer: #e7decb;
+  --bg-item: rgba(255, 255, 255, 0.65);
+  --bg-item-soft: rgba(255, 255, 255, 0.45);
+  --bg-item-header: rgba(255, 255, 255, 0.72);
   --border: #d9ccb8;
   --border-strong: #bca98f;
   --ink: #241e18;
@@ -12,8 +21,243 @@
   --accent-soft: #f6e4dc;
   --gold: #c97a16;
   --teal: #1e4d6b;
+  --danger-ink: #a62626;
+  --dot-inactive: #d2c5b3;
+
+  /* Score SVG tokens */
+  --score-paper: #fbf7ef;
+  --score-paper-border: #d5c7b2;
+  --score-title-bg: #f4ede0;
+  --score-title-border: #4a3e31;
+  --score-ink: #241e18;
+  --score-staff: #2b231b;
+  --score-badge-bg: #ede4d3;
+  --score-badge-ink: #6c5c4b;
+  --score-playing: #c96200;
+  --score-selected: #9c3b1e;
+
+  /* Stroke glyph palette */
+  --stroke-tom: #9c3b1e;
+  --stroke-bak-r: #1e4d6b;
+  --stroke-bak-l: #2d6a4f;
+  --stroke-pelang: #1b7a5a;
+  --stroke-bak-pelang: #8c4a27;
+  --stroke-pelang-r: #7a4988;
+  --stroke-pelang-l: #6b4c7a;
+  --stroke-chap: #8f5b14;
+  --stroke-riz: #b0413e;
+  --stroke-eshareh: #5a6270;
+  --stroke-rest: #73706a;
+
+  /* Banners & Onboarding */
+  --banner-info-bg: #eff6ff;
+  --banner-info-border: #93c5fd;
+  --banner-info-ink: #1e40af;
+  --banner-error-bg: #fef2f2;
+  --banner-error-border: #fca5a5;
+  --banner-error-ink: #991b1b;
+  --banner-success-bg: #ecfdf5;
+  --banner-success-border: #6ee7b7;
+  --banner-success-ink: #065f46;
+  --mic-bar-bg: #fff8f0;
+  --mic-bar-border: #e2b896;
+  --mic-meter-bg: #e5d8c5;
+  --welcome-stage-start: #f7efe2;
+  --welcome-stage-end: #ede1ce;
+
   --radius: 8px;
   --target-size: 28px;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='dark']) {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) {
+  color-scheme: light;
+}
+
+/* Fallback dark tokens for browsers without CSS light-dark() */
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name='color-scheme'][content='light'])) {
+    --bg-app: #16120f;
+    --bg-surface: #211b16;
+    --bg-panel: #1c1713;
+    --bg-card: #2a221c;
+    --bg-subtle: #251f19;
+    --bg-stage: #120f0c;
+    --bg-footer: #1a1511;
+    --bg-item: rgba(255, 255, 255, 0.06);
+    --bg-item-soft: rgba(255, 255, 255, 0.04);
+    --bg-item-header: rgba(255, 255, 255, 0.08);
+    --border: #3a3027;
+    --border-strong: #524437;
+    --ink: #f3ebe0;
+    --ink-muted: #b4a593;
+    --accent: #e07045;
+    --accent-hover: #f28b62;
+    --accent-soft: #3b2218;
+    --gold: #eab354;
+    --teal: #3b82a6;
+    --danger-ink: #f87171;
+    --dot-inactive: #4d4035;
+    --score-paper: #1f1a15;
+    --score-paper-border: #3e3329;
+    --score-title-bg: #2a231c;
+    --score-title-border: #6d5c4c;
+    --score-ink: #f2e8da;
+    --score-staff: #b8a996;
+    --score-badge-bg: #312820;
+    --score-badge-ink: #bdaea0;
+    --score-playing: #f59e0b;
+    --score-selected: #e87a4d;
+    --stroke-tom: #f08056;
+    --stroke-bak-r: #6cb4e8;
+    --stroke-bak-l: #66c99a;
+    --stroke-pelang: #5ad4a8;
+    --stroke-bak-pelang: #e89c68;
+    --stroke-pelang-r: #cfa0e0;
+    --stroke-pelang-l: #bfa0d4;
+    --stroke-chap: #eab354;
+    --stroke-riz: #f27c78;
+    --stroke-eshareh: #a8b3c4;
+    --stroke-rest: #b5afa5;
+    --banner-info-bg: #172638;
+    --banner-info-border: #2c4e73;
+    --banner-info-ink: #93c5fd;
+    --banner-error-bg: #381919;
+    --banner-error-border: #7f2f2f;
+    --banner-error-ink: #fca5a5;
+    --banner-success-bg: #122e24;
+    --banner-success-border: #246b51;
+    --banner-success-ink: #6ee7b7;
+    --mic-bar-bg: #2d2218;
+    --mic-bar-border: #664933;
+    --mic-meter-bg: #3b3026;
+    --welcome-stage-start: #28211b;
+    --welcome-stage-end: #1d1713;
+  }
+}
+
+:root:has(> head > meta[name='color-scheme'][content='dark']) {
+  --bg-app: #16120f;
+  --bg-surface: #211b16;
+  --bg-panel: #1c1713;
+  --bg-card: #2a221c;
+  --bg-subtle: #251f19;
+  --bg-stage: #120f0c;
+  --bg-footer: #1a1511;
+  --bg-item: rgba(255, 255, 255, 0.06);
+  --bg-item-soft: rgba(255, 255, 255, 0.04);
+  --bg-item-header: rgba(255, 255, 255, 0.08);
+  --border: #3a3027;
+  --border-strong: #524437;
+  --ink: #f3ebe0;
+  --ink-muted: #b4a593;
+  --accent: #e07045;
+  --accent-hover: #f28b62;
+  --accent-soft: #3b2218;
+  --gold: #eab354;
+  --teal: #3b82a6;
+  --danger-ink: #f87171;
+  --dot-inactive: #4d4035;
+  --score-paper: #1f1a15;
+  --score-paper-border: #3e3329;
+  --score-title-bg: #2a231c;
+  --score-title-border: #6d5c4c;
+  --score-ink: #f2e8da;
+  --score-staff: #b8a996;
+  --score-badge-bg: #312820;
+  --score-badge-ink: #bdaea0;
+  --score-playing: #f59e0b;
+  --score-selected: #e87a4d;
+  --stroke-tom: #f08056;
+  --stroke-bak-r: #6cb4e8;
+  --stroke-bak-l: #66c99a;
+  --stroke-pelang: #5ad4a8;
+  --stroke-bak-pelang: #e89c68;
+  --stroke-pelang-r: #cfa0e0;
+  --stroke-pelang-l: #bfa0d4;
+  --stroke-chap: #eab354;
+  --stroke-riz: #f27c78;
+  --stroke-eshareh: #a8b3c4;
+  --stroke-rest: #b5afa5;
+  --banner-info-bg: #172638;
+  --banner-info-border: #2c4e73;
+  --banner-info-ink: #93c5fd;
+  --banner-error-bg: #381919;
+  --banner-error-border: #7f2f2f;
+  --banner-error-ink: #fca5a5;
+  --banner-success-bg: #122e24;
+  --banner-success-border: #246b51;
+  --banner-success-ink: #6ee7b7;
+  --mic-bar-bg: #2d2218;
+  --mic-bar-border: #664933;
+  --mic-meter-bg: #3b3026;
+  --welcome-stage-start: #28211b;
+  --welcome-stage-end: #1d1713;
+}
+
+/* Modern light-dark() pairing synced directly to color-scheme */
+@supports (color: light-dark(white, black)) {
+  :root {
+    --bg-app: light-dark(#f3ede2, #16120f);
+    --bg-surface: light-dark(#faf6ee, #211b16);
+    --bg-panel: light-dark(#efe7d8, #1c1713);
+    --bg-card: light-dark(#ffffff, #2a221c);
+    --bg-subtle: light-dark(#f5efe4, #251f19);
+    --bg-stage: light-dark(#e6ddd0, #120f0c);
+    --bg-footer: light-dark(#e7decb, #1a1511);
+    --bg-item: light-dark(rgba(255, 255, 255, 0.65), rgba(255, 255, 255, 0.06));
+    --bg-item-soft: light-dark(rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.04));
+    --bg-item-header: light-dark(rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.08));
+    --border: light-dark(#d9ccb8, #3a3027);
+    --border-strong: light-dark(#bca98f, #524437);
+    --ink: light-dark(#241e18, #f3ebe0);
+    --ink-muted: light-dark(#665848, #b4a593);
+    --accent: light-dark(#9c3b1e, #e07045);
+    --accent-hover: light-dark(#7f2e16, #f28b62);
+    --accent-soft: light-dark(#f6e4dc, #3b2218);
+    --gold: light-dark(#c97a16, #eab354);
+    --teal: light-dark(#1e4d6b, #3b82a6);
+    --danger-ink: light-dark(#a62626, #f87171);
+    --dot-inactive: light-dark(#d2c5b3, #4d4035);
+    --score-paper: light-dark(#fbf7ef, #1f1a15);
+    --score-paper-border: light-dark(#d5c7b2, #3e3329);
+    --score-title-bg: light-dark(#f4ede0, #2a231c);
+    --score-title-border: light-dark(#4a3e31, #6d5c4c);
+    --score-ink: light-dark(#241e18, #f2e8da);
+    --score-staff: light-dark(#2b231b, #b8a996);
+    --score-badge-bg: light-dark(#ede4d3, #312820);
+    --score-badge-ink: light-dark(#6c5c4b, #bdaea0);
+    --score-playing: light-dark(#c96200, #f59e0b);
+    --score-selected: light-dark(#9c3b1e, #e87a4d);
+    --stroke-tom: light-dark(#9c3b1e, #f08056);
+    --stroke-bak-r: light-dark(#1e4d6b, #6cb4e8);
+    --stroke-bak-l: light-dark(#2d6a4f, #66c99a);
+    --stroke-pelang: light-dark(#1b7a5a, #5ad4a8);
+    --stroke-bak-pelang: light-dark(#8c4a27, #e89c68);
+    --stroke-pelang-r: light-dark(#7a4988, #cfa0e0);
+    --stroke-pelang-l: light-dark(#6b4c7a, #bfa0d4);
+    --stroke-chap: light-dark(#8f5b14, #eab354);
+    --stroke-riz: light-dark(#b0413e, #f27c78);
+    --stroke-eshareh: light-dark(#5a6270, #a8b3c4);
+    --stroke-rest: light-dark(#73706a, #b5afa5);
+    --banner-info-bg: light-dark(#eff6ff, #172638);
+    --banner-info-border: light-dark(#93c5fd, #2c4e73);
+    --banner-info-ink: light-dark(#1e40af, #93c5fd);
+    --banner-error-bg: light-dark(#fef2f2, #381919);
+    --banner-error-border: light-dark(#fca5a5, #7f2f2f);
+    --banner-error-ink: light-dark(#991b1b, #fca5a5);
+    --banner-success-bg: light-dark(#ecfdf5, #122e24);
+    --banner-success-border: light-dark(#6ee7b7, #246b51);
+    --banner-success-ink: light-dark(#065f46, #6ee7b7);
+    --mic-bar-bg: light-dark(#fff8f0, #2d2218);
+    --mic-bar-border: light-dark(#e2b896, #664933);
+    --mic-meter-bg: light-dark(#e5d8c5, #3b3026);
+    --welcome-stage-start: light-dark(#f7efe2, #28211b);
+    --welcome-stage-end: light-dark(#ede1ce, #1d1713);
+  }
 }
 
 @media (pointer: coarse) {
@@ -337,7 +581,7 @@ select:focus-visible {
   padding: 6px 11px;
   border: 1px solid var(--border-strong);
   border-radius: 999px;
-  background: #fff;
+  background: var(--bg-card);
   color: var(--ink);
   font-size: 0.78rem;
   font-weight: 600;
@@ -389,7 +633,7 @@ select:focus-visible {
   padding: 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: #fff;
+  background: var(--bg-card);
 }
 
 .sampler-card.picked {
@@ -476,8 +720,8 @@ select:focus-visible {
   gap: 10px;
   flex-wrap: wrap;
   padding: 10px 12px;
-  background: #fff8f0;
-  border: 1px solid #e2b896;
+  background: var(--mic-bar-bg);
+  border: 1px solid var(--mic-bar-border);
   border-radius: var(--radius);
 }
 
@@ -503,7 +747,7 @@ select:focus-visible {
   width: 96px;
   height: 10px;
   border-radius: 999px;
-  background: #e5d8c5;
+  background: var(--mic-meter-bg);
   overflow: hidden;
   border: 1px solid var(--border-strong);
 }
@@ -714,7 +958,8 @@ select:focus-visible {
   padding: 5px 8px;
   border: 1px solid var(--border-strong);
   border-radius: 6px;
-  background: #fff;
+  background: var(--bg-card);
+  color: var(--ink);
   font-size: 0.8rem;
 }
 
@@ -732,7 +977,7 @@ select:focus-visible {
 .book-card {
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: rgba(255, 255, 255, 0.45);
+  background: var(--bg-item-soft);
   overflow: hidden;
 }
 
@@ -741,8 +986,8 @@ select:focus-visible {
   align-items: center;
   justify-content: space-between;
   padding: 4px 6px;
-  background: rgba(255, 255, 255, 0.72);
-  border-bottom: 1px solid rgba(217, 204, 184, 0.55);
+  background: var(--bg-item-header);
+  border-bottom: 1px solid var(--border);
 }
 
 .book-toggle-btn {
@@ -821,7 +1066,7 @@ select:focus-visible {
   display: flex;
   justify-content: space-between;
   font-size: 0.78rem;
-  background: rgba(255, 255, 255, 0.7);
+  background: var(--bg-item-header);
 }
 
 .shared-book-label span {
@@ -836,11 +1081,11 @@ select:focus-visible {
   gap: 2px;
   border-radius: var(--radius);
   border: 1px solid transparent;
-  background: rgba(255, 255, 255, 0.65);
+  background: var(--bg-item);
 }
 
 .page-item.active {
-  background: #fff;
+  background: var(--bg-card);
   border-color: var(--accent);
   box-shadow: 0 1px 4px rgba(156, 59, 30, 0.14);
 }
@@ -896,7 +1141,7 @@ select:focus-visible {
   padding: 9px 12px max(9px, env(safe-area-inset-bottom, 0px));
   display: flex;
   gap: 6px;
-  background: #e7decb;
+  background: var(--bg-footer);
   border-top: 1px solid var(--border);
 }
 
@@ -936,7 +1181,7 @@ select:focus-visible {
 
 .page-title-input:hover,
 .page-title-input:focus {
-  background: #fff;
+  background: var(--bg-card);
   border-color: var(--border-strong);
 }
 
@@ -960,7 +1205,7 @@ select:focus-visible {
   padding: 4px 7px;
   border: 1px solid var(--border-strong);
   border-radius: 6px;
-  background: #fff;
+  background: var(--bg-card);
   color: var(--ink);
   font-weight: 600;
   max-width: 160px;
@@ -968,7 +1213,7 @@ select:focus-visible {
 
 /* Accessible Notation Editor Toolbar */
 .editor-toolbar-shell {
-  background: #f5efe4;
+  background: var(--bg-subtle);
   border-bottom: 1px solid var(--border);
 }
 
@@ -1009,7 +1254,7 @@ select:focus-visible {
   padding: 4px 8px;
   border: 1px solid var(--border);
   border-radius: 6px;
-  background: #fff;
+  background: var(--bg-card);
   color: var(--ink);
   font-size: 0.76rem;
   font-weight: 600;
@@ -1051,7 +1296,7 @@ select:focus-visible {
 }
 
 .tb-danger {
-  color: #a62626;
+  color: var(--danger-ink);
 }
 
 .toolbar-status-bar {
@@ -1071,7 +1316,7 @@ select:focus-visible {
   display: flex;
   min-height: 0;
   overflow: hidden;
-  background: #e6ddd0;
+  background: var(--bg-stage);
 }
 
 .score-stage.with-photo {
@@ -1108,10 +1353,10 @@ select:focus-visible {
 .score-paper-wrap {
   width: 100%;
   max-width: 980px;
-  box-shadow: 0 8px 28px rgba(36, 30, 24, 0.14);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
   border-radius: 6px;
-  border: 1px solid #d5c7b2;
-  background: #fbf7ef;
+  border: 1px solid var(--score-paper-border);
+  background: var(--score-paper);
 }
 
 .score-svg {
@@ -1202,7 +1447,7 @@ select:focus-visible {
 
 .icon-close-btn {
   border: 1px solid var(--border);
-  background: #fff;
+  background: var(--bg-card);
   color: var(--ink);
   width: 34px;
   height: 34px;
@@ -1249,7 +1494,7 @@ select:focus-visible {
 .ocr-dropzone {
   border: 2px dashed var(--border-strong);
   border-radius: var(--radius);
-  background: #fff;
+  background: var(--bg-card);
   padding: 12px 8px;
   display: flex;
   flex-direction: column;
@@ -1303,7 +1548,7 @@ select:focus-visible {
   border: 2px solid transparent;
   border-radius: 6px;
   padding: 3px;
-  background: #fff;
+  background: var(--bg-card);
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -1328,16 +1573,16 @@ select:focus-visible {
 
 .ocr-info-banner {
   padding: 8px 12px;
-  background: #eff6ff;
-  border: 1px solid #93c5fd;
-  color: #1e40af;
+  background: var(--banner-info-bg);
+  border: 1px solid var(--banner-info-border);
+  color: var(--banner-info-ink);
   border-radius: var(--radius);
   font-size: 0.8rem;
   font-weight: 500;
 }
 
 .ocr-queue-bar {
-  background: #fff;
+  background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 8px 10px;
@@ -1445,7 +1690,8 @@ select:focus-visible {
   padding: 5px 8px;
   border: 1px solid var(--border-strong);
   border-radius: 6px;
-  background: #fff;
+  background: var(--bg-card);
+  color: var(--ink);
   font-size: 0.8rem;
 }
 
@@ -1478,9 +1724,9 @@ select:focus-visible {
 }
 
 .mode-pill[aria-pressed='true'] {
-  background: #fff;
+  background: var(--bg-card);
   color: var(--accent);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
 }
 
 .ocr-action-right {
@@ -1517,7 +1763,8 @@ select:focus-visible {
   padding: 6px 8px;
   border: 1px solid var(--border-strong);
   border-radius: 6px;
-  background: #fff;
+  background: var(--bg-card);
+  color: var(--ink);
   font-size: 0.8rem;
 }
 
@@ -1526,18 +1773,18 @@ select:focus-visible {
   align-items: center;
   gap: 8px;
   padding: 9px 12px;
-  background: #fef2f2;
-  border: 1px solid #fca5a5;
-  color: #991b1b;
+  background: var(--banner-error-bg);
+  border: 1px solid var(--banner-error-border);
+  color: var(--banner-error-ink);
   border-radius: var(--radius);
   font-size: 0.8rem;
 }
 
 .ocr-success {
   padding: 8px 12px;
-  background: #ecfdf5;
-  border: 1px solid #6ee7b7;
-  color: #065f46;
+  background: var(--banner-success-bg);
+  border: 1px solid var(--banner-success-border);
+  color: var(--banner-success-ink);
   border-radius: var(--radius);
   font-size: 0.8rem;
   font-weight: 500;
@@ -1555,7 +1802,7 @@ select:focus-visible {
 .ocr-score-pane {
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: #fff;
+  background: var(--bg-card);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -1590,7 +1837,7 @@ select:focus-visible {
   flex: 1;
   overflow-y: auto;
   padding: 8px;
-  background: #efe8dc;
+  background: var(--bg-stage);
 }
 
 .ocr-score-placeholder {
@@ -1632,7 +1879,8 @@ select:focus-visible {
   padding: 8px 10px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
-  background: #fff;
+  background: var(--bg-card);
+  color: var(--ink);
   font-size: 0.88rem;
 }
 
@@ -1679,7 +1927,8 @@ select:focus-visible {
   padding: 7px 9px;
   border: 1px solid var(--border-strong);
   border-radius: 6px;
-  background: #fff;
+  background: var(--bg-card);
+  color: var(--ink);
   font-size: 0.8rem;
 }
 
@@ -1717,7 +1966,7 @@ select:focus-visible {
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  background: #e6ddd0;
+  background: var(--bg-stage);
 }
 
 .shared-book-toc {
@@ -1852,11 +2101,11 @@ select:focus-visible {
     padding: 10px 14px;
     border-radius: 999px;
     border: 1px solid var(--border-strong);
-    background: #fff;
+    background: var(--bg-card);
     color: var(--ink);
     font-size: 0.86rem;
     font-weight: 600;
-    box-shadow: 0 6px 18px rgba(35, 28, 22, 0.22);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
     cursor: pointer;
     white-space: nowrap;
   }
@@ -1981,7 +2230,7 @@ select:focus-visible {
     flex: 1;
     justify-content: flex-start;
     font-weight: 600;
-    background: #fff;
+    background: var(--bg-card);
     border-color: var(--border-strong);
   }
 
@@ -2091,8 +2340,8 @@ select:focus-visible {
   width: 100%;
   padding: 8px 10px;
   border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
   color: var(--ink);
   font-size: 0.9rem;
 }
@@ -2100,8 +2349,40 @@ select:focus-visible {
 .settings-help {
   margin: 6px 0 0;
   font-size: 0.78rem;
-  color: var(--muted);
+  color: var(--ink-muted);
   line-height: 1.4;
+}
+
+.theme-segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+}
+
+.theme-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.theme-seg-btn[aria-pressed='true'] {
+  background: var(--bg-card);
+  border-color: var(--border-strong);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
 }
 
 .settings-row {
@@ -2136,7 +2417,7 @@ select:focus-visible {
 .welcome-stage {
   height: 156px;
   border-radius: 12px;
-  background: linear-gradient(145deg, #f7efe2, #ede1ce);
+  background: linear-gradient(145deg, var(--welcome-stage-start), var(--welcome-stage-end));
   border: 1px solid var(--border);
   display: grid;
   place-items: center;
@@ -2190,22 +2471,22 @@ select:focus-visible {
   position: relative;
   width: 112px;
   height: 118px;
-  background: #fbf7ef;
-  border: 1px solid #c9b9a3;
+  background: var(--score-paper);
+  border: 1px solid var(--border-strong);
   border-radius: 8px;
   padding: 12px 10px;
   display: flex;
   flex-direction: column;
   gap: 12px;
   overflow: hidden;
-  box-shadow: 0 4px 12px rgba(35, 28, 22, 0.08);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 }
 
 .scan-header-bar {
   width: 55%;
   height: 6px;
   border-radius: 3px;
-  background: #b8a58c;
+  background: var(--border-strong);
   align-self: flex-end;
 }
 
@@ -2213,7 +2494,7 @@ select:focus-visible {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 1.5px solid #6e5f4f;
+  border-bottom: 1.5px solid var(--score-staff);
   padding-bottom: 4px;
 }
 
@@ -2221,7 +2502,7 @@ select:focus-visible {
   width: 7px;
   height: 7px;
   border-radius: 999px;
-  background: #3a2f26;
+  background: var(--score-ink);
 }
 
 @keyframes scanBeamMove {
@@ -2249,7 +2530,7 @@ select:focus-visible {
 .scan-result-card {
   width: 146px;
   height: 118px;
-  background: #fff;
+  background: var(--bg-card);
   border: 1.5px solid var(--accent);
   border-radius: 10px;
   padding: 10px;
@@ -2281,7 +2562,7 @@ select:focus-visible {
 
 .scan-mini-staff {
   height: 2px;
-  background: #2b231b;
+  background: var(--score-staff);
   border-radius: 2px;
   margin-bottom: 10px;
 }
@@ -2303,16 +2584,17 @@ select:focus-visible {
 }
 
 @keyframes pillPop {
-  0%, 100% { transform: scale(1); background: #fff; color: var(--ink); border-color: var(--border-strong); }
+  0%, 100% { transform: scale(1); background: var(--bg-card); color: var(--ink); border-color: var(--border-strong); }
   20% { transform: scale(1.08); background: var(--accent); color: #fff; border-color: var(--accent); }
-  40% { transform: scale(1); background: #fff; color: var(--ink); border-color: var(--border-strong); }
+  40% { transform: scale(1); background: var(--bg-card); color: var(--ink); border-color: var(--border-strong); }
 }
 
 .compose-pill {
   padding: 4px 9px;
   border-radius: 8px;
   border: 1px solid var(--border-strong);
-  background: #fff;
+  background: var(--bg-card);
+  color: var(--ink);
   font-size: 0.76rem;
   font-weight: 700;
   animation: pillPop 2.8s ease-in-out infinite;
@@ -2332,7 +2614,7 @@ select:focus-visible {
 .compose-line {
   width: 100%;
   height: 2px;
-  background: #2b231b;
+  background: var(--score-staff);
 }
 
 .compose-dots {
@@ -2371,7 +2653,7 @@ select:focus-visible {
   font-weight: 600;
   padding: 3px 9px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.85);
+  background: var(--bg-card);
   border: 1px solid var(--border);
   color: var(--ink-muted);
 }
@@ -2385,7 +2667,7 @@ select:focus-visible {
 }
 
 .w-feat-card {
-  background: #fff;
+  background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: 9px;
   padding: 8px 10px;
@@ -2459,7 +2741,7 @@ select:focus-visible {
   border-radius: 999px;
   border: none;
   padding: 0;
-  background: #d2c5b3;
+  background: var(--dot-inactive);
   cursor: pointer;
   transition: width 0.2s ease, background 0.2s ease;
 }
@@ -2518,10 +2800,33 @@ select:focus-visible {
 
 /* Print Styles */
 @media print {
+  :root {
+    color-scheme: light !important;
+    --score-paper: #ffffff;
+    --score-title-bg: #ffffff;
+    --score-title-border: #4a3e31;
+    --score-ink: #241e18;
+    --score-staff: #2b231b;
+    --score-badge-bg: #ffffff;
+    --score-badge-ink: #555555;
+    --ink-muted: #555555;
+    --stroke-tom: #9c3b1e;
+    --stroke-bak-r: #1e4d6b;
+    --stroke-bak-l: #2d6a4f;
+    --stroke-pelang: #1b7a5a;
+    --stroke-bak-pelang: #8c4a27;
+    --stroke-pelang-r: #7a4988;
+    --stroke-pelang-l: #6b4c7a;
+    --stroke-chap: #8f5b14;
+    --stroke-riz: #b0413e;
+    --stroke-eshareh: #5a6270;
+    --stroke-rest: #73706a;
+  }
   html,
   body,
   #root {
     background: #fff !important;
+    color: #241e18 !important;
   }
   .top-bar,
   .sidebar,

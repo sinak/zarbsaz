@@ -25,6 +25,8 @@ import {
   ChevronDown,
   ChevronRight,
   Users,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import {
   cloneMeasureWithNewIds,
@@ -55,6 +57,7 @@ import {
   type TonbakKitId,
 } from './lib/tonbakSynth';
 import { buildScoreUrl, parseScoreUrl, resolveUrlSelection } from './lib/urlState';
+import { useTheme } from './lib/theme';
 import { ScoreView, type ScoreSelection } from './components/ScoreView';
 import { EditorToolbar } from './components/EditorToolbar';
 import { OcrModal, type BulkImportResult } from './components/OcrModal';
@@ -155,6 +158,14 @@ function syncSliderProps(el: HTMLInputElement | null, value: number, min: number
 }
 
 export function App() {
+  const {
+    preference: themePreference,
+    systemTheme,
+    resolvedTheme,
+    setPreference: setThemePreference,
+    toggleTheme,
+  } = useTheme();
+
   // Public share route state (/?share=book:TOKEN or /?share=piece:TOKEN)
   const [publicShareRoute, setPublicShareRoute] = useState(parseShareQuery);
 
@@ -1327,8 +1338,27 @@ export function App() {
           <button
             type="button"
             className="btn-secondary"
+            aria-label={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-pressed={resolvedTheme === 'dark'}
+            title={
+              resolvedTheme === 'dark'
+                ? 'Switch to light mode'
+                : 'Switch to dark mode'
+            }
+            onClick={toggleTheme}
+          >
+            {resolvedTheme === 'dark' ? (
+              <Sun size={15} aria-hidden="true" />
+            ) : (
+              <Moon size={15} aria-hidden="true" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            className="btn-secondary"
             aria-label="Audio and score settings"
-            title="Sound Kit, Samples, Metronome, Volume & Print"
+            title="Appearance, Sound Kit, Samples, Metronome, Volume & Print"
             onClick={() => setSettingsOpen(true)}
           >
             <Settings size={15} aria-hidden="true" />
@@ -1979,6 +2009,9 @@ export function App() {
       <SettingsModal
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
+        themePreference={themePreference}
+        systemTheme={systemTheme}
+        onChangeTheme={setThemePreference}
         soundKit={soundKit}
         onChangeKit={(next) => {
           setSoundKit(next);

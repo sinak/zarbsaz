@@ -1,10 +1,14 @@
 import React, { useEffect, useRef } from 'react';
-import { Settings, X, Sliders, Timer, Volume2, Printer, HelpCircle } from 'lucide-react';
+import { Settings, X, Sliders, Timer, Volume2, Printer, HelpCircle, Sun, Moon, Monitor } from 'lucide-react';
 import { sharedTonbakSynth, TONBAK_KITS, type TonbakKitId } from '../lib/tonbakSynth';
+import type { ResolvedTheme, ThemePreference } from '../lib/theme';
 
 interface SettingsModalProps {
   open: boolean;
   onClose: () => void;
+  themePreference: ThemePreference;
+  systemTheme: ResolvedTheme;
+  onChangeTheme: (pref: ThemePreference) => void;
   soundKit: TonbakKitId;
   onChangeKit: (kit: TonbakKitId) => void;
   metronomeOn: boolean;
@@ -26,6 +30,9 @@ interface SettingsModalProps {
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   open,
   onClose,
+  themePreference,
+  systemTheme,
+  onChangeTheme,
   soundKit,
   onChangeKit,
   metronomeOn,
@@ -103,6 +110,44 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <X size={18} aria-hidden="true" />
           </button>
         </header>
+
+        <div className="settings-section">
+          <span className="settings-label">Appearance</span>
+          <div className="theme-segmented" role="group" aria-label="Color theme">
+            <button
+              type="button"
+              className="theme-seg-btn"
+              aria-pressed={themePreference === 'system'}
+              onClick={() => onChangeTheme('system')}
+            >
+              <Monitor size={14} aria-hidden="true" />
+              <span>System</span>
+            </button>
+            <button
+              type="button"
+              className="theme-seg-btn"
+              aria-pressed={themePreference === 'light'}
+              onClick={() => onChangeTheme('light')}
+            >
+              <Sun size={14} aria-hidden="true" />
+              <span>Light</span>
+            </button>
+            <button
+              type="button"
+              className="theme-seg-btn"
+              aria-pressed={themePreference === 'dark'}
+              onClick={() => onChangeTheme('dark')}
+            >
+              <Moon size={14} aria-hidden="true" />
+              <span>Dark</span>
+            </button>
+          </div>
+          <p className="settings-help">
+            {themePreference === 'system'
+              ? `Following your device appearance (currently ${systemTheme === 'dark' ? 'Dark' : 'Light'}).`
+              : `Always using ${themePreference === 'dark' ? 'Dark' : 'Light'} mode.`}
+          </p>
+        </div>
 
         <div className="settings-section">
           <label htmlFor="settings-kit-select" className="settings-label">

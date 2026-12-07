@@ -93,31 +93,31 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({ open, onClose, onTry
           {slide === 0 && (
             <div className="welcome-anim-score">
               <svg viewBox="0 0 360 116" className="welcome-svg">
-                <rect x="0" y="0" width="360" height="116" rx="10" fill="#fbf7ef" stroke="#e4d8c5" />
-                <line x1="22" y1="84" x2="338" y2="84" stroke="#2b231b" strokeWidth="1.6" />
-                <line x1="28" y1="74" x2="28" y2="94" stroke="#241e18" strokeWidth="2.4" />
-                <line x1="33" y1="74" x2="33" y2="94" stroke="#241e18" strokeWidth="2.4" />
-                <text x="48" y="80" fontSize="15" fontWeight="700" fontFamily="Georgia, serif" fill="#241e18">6</text>
-                <text x="48" y="96" fontSize="15" fontWeight="700" fontFamily="Georgia, serif" fill="#241e18">8</text>
+                <rect x="0" y="0" width="360" height="116" rx="10" fill="var(--score-paper)" stroke="var(--score-paper-border)" />
+                <line x1="22" y1="84" x2="338" y2="84" stroke="var(--score-staff)" strokeWidth="1.6" />
+                <line x1="28" y1="74" x2="28" y2="94" stroke="var(--score-ink)" strokeWidth="2.4" />
+                <line x1="33" y1="74" x2="33" y2="94" stroke="var(--score-ink)" strokeWidth="2.4" />
+                <text x="48" y="80" fontSize="15" fontWeight="700" fontFamily="Georgia, serif" fill="var(--score-ink)">6</text>
+                <text x="48" y="96" fontSize="15" fontWeight="700" fontFamily="Georgia, serif" fill="var(--score-ink)">8</text>
 
                 {/* Animated glowing playhead */}
-                <rect className="anim-playhead" x="76" y="16" width="36" height="84" rx="6" fill="rgba(217, 107, 39, 0.18)" />
+                <rect className="anim-playhead" x="76" y="16" width="36" height="84" rx="6" fill="rgba(217, 107, 39, 0.22)" />
 
                 {/* 6/8 Beam */}
-                <line x1="96" y1="48" x2="188" y2="48" stroke="#241e18" strokeWidth="4" />
-                <line x1="234" y1="48" x2="296" y2="48" stroke="#241e18" strokeWidth="4" />
+                <line x1="96" y1="48" x2="188" y2="48" stroke="var(--score-ink)" strokeWidth="4" />
+                <line x1="234" y1="48" x2="296" y2="48" stroke="var(--score-ink)" strokeWidth="4" />
 
                 {/* Notes: Tom, Pelang, Bak R | Tom, Riz */}
                 {[
-                  { x: 92, label: '؟', color: '#9c3b1e', delay: '0s' },
-                  { x: 138, label: 'v̇²', color: '#1b7a5a', delay: '0.45s' },
-                  { x: 184, label: '^', color: '#1e4d6b', delay: '0.9s' },
-                  { x: 230, label: '؟', color: '#9c3b1e', delay: '1.35s' },
-                  { x: 292, label: '◠^v', color: '#b0413e', delay: '1.8s', riz: true },
+                  { x: 92, label: '؟', color: 'var(--stroke-tom)', delay: '0s' },
+                  { x: 138, label: 'v̇²', color: 'var(--stroke-pelang)', delay: '0.45s' },
+                  { x: 184, label: '^', color: 'var(--stroke-bak-r)', delay: '0.9s' },
+                  { x: 230, label: '؟', color: 'var(--stroke-tom)', delay: '1.35s' },
+                  { x: 292, label: '◠^v', color: 'var(--stroke-riz)', delay: '1.8s', riz: true },
                 ].map((n, idx) => (
                   <g key={idx} className="anim-note-pulse" style={{ animationDelay: n.delay }}>
-                    <ellipse cx={n.x} cy={84} rx={5.2} ry={3.8} transform={`rotate(-18 ${n.x} 84)`} fill="#241e18" />
-                    <line x1={n.x + 4.4} y1={83} x2={n.x + 4.4} y2={48} stroke="#241e18" strokeWidth="1.6" />
+                    <ellipse cx={n.x} cy={84} rx={5.2} ry={3.8} transform={`rotate(-18 ${n.x} 84)`} fill="var(--score-ink)" />
+                    <line x1={n.x + 4.4} y1={83} x2={n.x + 4.4} y2={48} stroke="var(--score-ink)" strokeWidth="1.6" />
                     {n.riz && (
                       <g stroke="#b0413e" strokeWidth="1.8" strokeLinecap="round">
                         <line x1={n.x} y1={72} x2={n.x + 9} y2={67} />

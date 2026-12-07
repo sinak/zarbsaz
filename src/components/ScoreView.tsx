@@ -568,15 +568,15 @@ export const ScoreView: React.FC<ScoreViewProps> = React.memo(({
         aria-label={`Tonbak sheet music: ${page.title}`}
         onClick={() => onClearSelection?.()}
       >
-        {/* Warm archival paper background (prints pure white via @media print) */}
-        <rect className="score-paper-bg" x={0} y={0} width={pageWidth} height={totalHeight} fill="#fbf7ef" rx={6} />
+        {/* Warm archival paper background (adapts to dark mode; prints pure white via @media print) */}
+        <rect className="score-paper-bg" x={0} y={0} width={pageWidth} height={totalHeight} fill="var(--score-paper)" rx={6} />
 
         {/* Header: Persian-style title box on top right + tempo marking on top left */}
         <g transform={`translate(${marginX}, 22)`}>
           {/* Tempo marking */}
-          <g transform="translate(4, 34)" fill="#241e18">
+          <g transform="translate(4, 34)" fill="var(--score-ink)">
             <ellipse cx={6} cy={0} rx={5.2} ry={3.8} transform="rotate(-20 6 0)" />
-            <line x1={10.5} y1={-1} x2={10.5} y2={-22} stroke="#241e18" strokeWidth={1.6} />
+            <line x1={10.5} y1={-1} x2={10.5} y2={-22} stroke="var(--score-ink)" strokeWidth={1.6} />
             {page.tempoBeat === 'dotted-quarter' && <circle cx={16} cy={0} r={1.8} />}
             <text
               x={page.tempoBeat === 'dotted-quarter' ? 24 : 18}
@@ -597,8 +597,8 @@ export const ScoreView: React.FC<ScoreViewProps> = React.memo(({
               y={0}
               width={titleBoxWidth}
               height={34}
-              fill="#f4ede0"
-              stroke="#4a3e31"
+              fill="var(--score-title-bg)"
+              stroke="var(--score-title-border)"
               strokeWidth={1.1}
               rx={2}
             />
@@ -609,7 +609,7 @@ export const ScoreView: React.FC<ScoreViewProps> = React.memo(({
               fontSize={isDesktop ? '15.5' : '14'}
               fontWeight="700"
               fontFamily="'Vazirmatn', 'Cormorant Garamond', serif"
-              fill="#241e18"
+              fill="var(--score-ink)"
             >
               {page.title}
             </text>
@@ -621,7 +621,7 @@ export const ScoreView: React.FC<ScoreViewProps> = React.memo(({
               textAnchor="end"
               fontSize="11.5"
               fontFamily="'Inter', sans-serif"
-              fill="#6e6050"
+              fill="var(--ink-muted)"
             >
               {page.subtitle}
             </text>
@@ -648,12 +648,12 @@ export const ScoreView: React.FC<ScoreViewProps> = React.memo(({
                 y1={staffY}
                 x2={pageWidth - marginX}
                 y2={staffY}
-                stroke="#2b231b"
+                stroke="var(--score-staff)"
                 strokeWidth={1.35}
               />
 
               {/* Percussion Clef || */}
-              <g transform={`translate(${marginX + 6}, ${staffY})`} stroke="#241e18">
+              <g transform={`translate(${marginX + 6}, ${staffY})`} stroke="var(--score-ink)">
                 <line x1={0} y1={-10} x2={0} y2={10} strokeWidth={2.2} />
                 <line x1={4.5} y1={-10} x2={4.5} y2={10} strokeWidth={2.2} />
               </g>
@@ -662,7 +662,7 @@ export const ScoreView: React.FC<ScoreViewProps> = React.memo(({
               {isFirstSystem && (
                 <g
                   transform={`translate(${marginX + 27}, ${staffY})`}
-                  fill="#241e18"
+                  fill="var(--score-ink)"
                   fontFamily="Georgia, serif"
                   fontWeight="700"
                   textAnchor="middle"
@@ -773,7 +773,7 @@ export const ScoreView: React.FC<ScoreViewProps> = React.memo(({
                         width={24}
                         height={15}
                         rx={3}
-                        fill={selectedMeasure ? '#9c3b1e' : '#ede4d3'}
+                        fill={selectedMeasure ? 'var(--accent)' : 'var(--score-badge-bg)'}
                       />
                       <text
                         x={12}
@@ -782,7 +782,7 @@ export const ScoreView: React.FC<ScoreViewProps> = React.memo(({
                         fontSize="9.5"
                         fontWeight="600"
                         fontFamily="'Inter', sans-serif"
-                        fill={selectedMeasure ? '#fff' : '#6c5c4b'}
+                        fill={selectedMeasure ? '#fff' : 'var(--score-badge-ink)'}
                       >
                         {mIdx + 1}
                       </text>
@@ -804,7 +804,7 @@ export const ScoreView: React.FC<ScoreViewProps> = React.memo(({
                             y1={-16}
                             x2={0}
                             y2={6}
-                            stroke={isMeasurePlaying ? '#c96200' : '#241e18'}
+                            stroke={isMeasurePlaying ? 'var(--score-playing)' : 'var(--score-ink)'}
                             strokeWidth={1.35}
                           />
                         )}
@@ -813,7 +813,7 @@ export const ScoreView: React.FC<ScoreViewProps> = React.memo(({
                           y1={10}
                           x2={10}
                           y2={-10}
-                          stroke={isMeasurePlaying ? '#c96200' : '#241e18'}
+                          stroke={isMeasurePlaying ? 'var(--score-playing)' : 'var(--score-ink)'}
                           strokeWidth={2.8}
                           strokeLinecap="round"
                         />
@@ -821,13 +821,13 @@ export const ScoreView: React.FC<ScoreViewProps> = React.memo(({
                           cx={-7}
                           cy={-6}
                           r={2.8}
-                          fill={isMeasurePlaying ? '#c96200' : '#241e18'}
+                          fill={isMeasurePlaying ? 'var(--score-playing)' : 'var(--score-ink)'}
                         />
                         <circle
                           cx={7}
                           cy={6}
                           r={2.8}
-                          fill={isMeasurePlaying ? '#c96200' : '#241e18'}
+                          fill={isMeasurePlaying ? 'var(--score-playing)' : 'var(--score-ink)'}
                         />
                       </g>
                     ) : measure.notes.length === 0 ? (
@@ -843,7 +843,7 @@ export const ScoreView: React.FC<ScoreViewProps> = React.memo(({
                           y={staffY - 12}
                           textAnchor="middle"
                           fontSize="11"
-                          fill="#9c8a76"
+                          fill="var(--ink-muted)"
                           fontFamily="'Inter', sans-serif"
                         >
                           + Click to add note
@@ -870,7 +870,7 @@ export const ScoreView: React.FC<ScoreViewProps> = React.memo(({
                                       y1={y}
                                       x2={hx2}
                                       y2={y}
-                                      stroke="#241e18"
+                                      stroke="var(--score-ink)"
                                       strokeWidth={BEAM_THICKNESS}
                                     />
                                   );
@@ -882,7 +882,7 @@ export const ScoreView: React.FC<ScoreViewProps> = React.memo(({
                                     y1={y}
                                     x2={x2}
                                     y2={y}
-                                    stroke="#241e18"
+                                    stroke="var(--score-ink)"
                                     strokeWidth={BEAM_THICKNESS}
                                   />
                                 );
@@ -902,16 +902,16 @@ export const ScoreView: React.FC<ScoreViewProps> = React.memo(({
                             playingPosition?.noteId === note.id;
 
                           const inkColor = isNotePlaying
-                            ? '#c96200'
+                            ? 'var(--score-playing)'
                             : isNoteSelected
-                              ? '#9c3b1e'
-                              : '#241e18';
+                              ? 'var(--score-selected)'
+                              : 'var(--score-ink)';
 
                           const symbolColor = isNotePlaying
-                            ? '#c96200'
+                            ? 'var(--score-playing)'
                             : isNoteSelected
-                              ? '#9c3b1e'
-                              : STROKE_INFO[note.stroke]?.color || '#241e18';
+                              ? 'var(--score-selected)'
+                              : STROKE_INFO[note.stroke]?.color || 'var(--score-ink)';
 
                           const isRest = note.stroke === 'rest';
                           const isHollow = note.duration === 'half' || note.duration === 'whole';
@@ -1046,7 +1046,7 @@ export const ScoreView: React.FC<ScoreViewProps> = React.memo(({
                                     rx={5.1}
                                     ry={3.7}
                                     transform={`rotate(-18 ${nx} ${staffY})`}
-                                    fill={isHollow ? '#fbf7ef' : inkColor}
+                                    fill={isHollow ? 'var(--score-paper)' : inkColor}
                                     stroke={inkColor}
                                     strokeWidth={isHollow ? 1.8 : 0.6}
                                   />
@@ -1171,7 +1171,7 @@ export const ScoreView: React.FC<ScoreViewProps> = React.memo(({
 
                     {/* Measure end barline (double final barline on last measure) */}
                     {isLastMeasureOnPage ? (
-                      <g stroke="#241e18">
+                      <g stroke="var(--score-ink)">
                         <line x1={mEndX - 5} y1={staffY - 16} x2={mEndX - 5} y2={staffY + 2} strokeWidth={1.3} />
                         <line x1={mEndX} y1={staffY - 16} x2={mEndX} y2={staffY + 2} strokeWidth={3.4} />
                       </g>
@@ -1181,7 +1181,7 @@ export const ScoreView: React.FC<ScoreViewProps> = React.memo(({
                         y1={staffY - 16}
                         x2={mEndX}
                         y2={staffY + 2}
-                        stroke="#241e18"
+                        stroke="var(--score-ink)"
                         strokeWidth={1.25}
                       />
                     )}
