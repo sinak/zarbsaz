@@ -21,6 +21,7 @@ import {
   type TonbakPage,
 } from '../types/notation';
 import { renderPdfToImages } from '../lib/pdfImport';
+import { mergeStripOcrResults, prepareOcrStrips } from '../lib/imageSplit';
 import { sharedTonbakPlayer } from '../lib/tonbakSynth';
 import { ScoreView } from './ScoreView';
 
@@ -261,23 +262,6 @@ export const OcrModal: React.FC<OcrModalProps> = ({
     }
   };
 
-  const downscaleDataUrl = async (dataUrl: string, maxDim = 1600): Promise<string> =>
-    new Promise((resolve) => {
-      const img = new Image();
-      img.onload = () => {
-        const ratio = Math.min(1, maxDim / Math.max(img.width, img.height));
-        const c = document.createElement('canvas');
-        c.width = Math.round(img.width * ratio);
-        c.height = Math.round(img.height * ratio);
-        const ctx = c.getContext('2d');
-        if (!ctx) return resolve(dataUrl);
-        ctx.drawImage(img, 0, 0, c.width, c.height);
-        resolve(c.toDataURL('image/jpeg', 0.85));
-      };
-      img.onerror = () => resolve(dataUrl);
-      img.src = dataUrl;
-    });
-
   const handleRunBatchOcr = async () => {
     const targets = queue.filter((q) => q.status !== 'done');
     if (targets.length === 0) return;
@@ -295,25 +279,35 @@ export const OcrModal: React.FC<OcrModalProps> = ({
       );
 
       try {
-        const resized = await downscaleDataUrl(item.imageDataUrl, 1600);
-        const res = await fetch('/api/ocr', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            imageDataUrl: resized,
-            provider,
-            apiKey: customApiKey.trim() || undefined,
-          }),
-        });
-        const data = (await res.json()) as {
-          parsed?: unknown;
-          model?: string;
-          error?: string;
-        };
-        if (!res.ok || !data.parsed) {
-          throw new Error(data.error || 'Vision OCR failed');
-        }
-        const page = normalizeOcrPage(data.parsed, item.name, resized);
+        // High-res (2200px) + automatic 3-band white-valley strip split for dense multi-row pages
+        const { fullImage, strips } = await prepareOcrStrips(item.imageDataUrl, 2200);
+
+        const stripResponses = await Promise.all(
+          strips.map(async (stripUrl) => {
+            const res = await fetch('/api/ocr', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                imageDataUrl: stripUrl,
+                provider,
+                apiKey: customApiKey.trim() || undefined,
+              }),
+            });
+            const data = (await res.json()) as {
+              parsed?: Record<string, unknown>;
+              model?: string;
+              error?: string;
+            };
+            if (!res.ok || !data.parsed) {
+              throw new Error(data.error || 'Vision OCR failed');
+            }
+            return data;
+          })
+        );
+
+        const mergedParsed = mergeStripOcrResults(stripResponses.map((r) => r.parsed!));
+        const usedModel = stripResponses[0]?.model || provider;
+        const page = normalizeOcrPage(mergedParsed, item.name, fullImage);
         const noteCount = page.measures.reduce((sum, m) => sum + m.notes.length, 0);
         setQueue((prev) =>
           prev.map((q) =>
@@ -322,7 +316,7 @@ export const OcrModal: React.FC<OcrModalProps> = ({
                   ...q,
                   status: 'done',
                   page,
-                  summary: `AI Vision (${data.model || provider}): ${page.measures.length} bars, ${noteCount} notes`,
+                  summary: `AI Vision (${usedModel}${strips.length > 1 ? `, ${strips.length} HD strips` : ''}): ${page.measures.length} bars, ${noteCount} notes`,
                 }
               : q
           )

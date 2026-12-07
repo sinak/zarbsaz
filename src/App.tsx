@@ -786,6 +786,14 @@ export function App() {
         if (note) {
           setActiveStroke(note.stroke);
           setActiveDuration(note.duration);
+          const quarterSec = getQuarterNoteSeconds(activePage.tempo, activePage.tempoBeat);
+          const noteDurSec = Math.max(0.18, Math.min(3.0, getNoteQuarterBeats(note) * quarterSec));
+          const graceLeadSec = note.graceNotes && note.graceNotes.length > 0 ? 0.18 : 0.01;
+          sharedTonbakSynth.triggerNote(
+            note,
+            sharedTonbakSynth.getCurrentTime() + graceLeadSec,
+            noteDurSec
+          );
         }
       }
     },
