@@ -7,6 +7,7 @@ import {
   insertNotesWithBarReflow,
   moveSelectedNotes,
   moveSelectedNotesVertically,
+  navigateNoteSelection,
 } from './editorOps';
 
 function makeNote(id: string, stroke: TonbakNote['stroke'] = 'tom', duration: TonbakNote['duration'] = 'eighth'): TonbakNote {
@@ -168,5 +169,45 @@ describe('moveSelectedNotes (ArrowLeft / ArrowRight / ArrowUp / ArrowDown)', () 
     expect(down.moved).toBe(true);
     expect(down.selection?.measureStart).toBe(3);
     expect(down.measures[3].notes.map((n) => n.id)).toContain('d2');
+  });
+});
+
+describe('navigateNoteSelection (arrow focus navigation)', () => {
+  const bars = [
+    makeSixEightBar('m0', 'a', 3),
+    makeSixEightBar('m1', 'b', 3),
+    makeSixEightBar('m2', 'c', 3),
+    makeSixEightBar('m3', 'd', 3),
+  ];
+  const systems = [{ measureIndices: [0, 1] }, { measureIndices: [2, 3] }];
+
+  it('moves focus note-by-note across barlines without modifying notes', () => {
+    const s1 = navigateNoteSelection(bars, { measureStart: 0, measureEnd: 0, noteId: 'a3' }, systems, 'right');
+    expect(s1).toEqual({ measureStart: 1, measureEnd: 1, noteId: 'b1' });
+
+    const s2 = navigateNoteSelection(bars, s1, systems, 'left');
+    expect(s2).toEqual({ measureStart: 0, measureEnd: 0, noteId: 'a3' });
+  });
+
+  it('jumps bar-by-bar when Shift is held (jumpByBar=true) and moves across rows on up/down', () => {
+    const nextBar = navigateNoteSelection(
+      bars,
+      { measureStart: 0, measureEnd: 0, noteId: 'a2' },
+      systems,
+      'right',
+      true
+    );
+    expect(nextBar).toEqual({ measureStart: 1, measureEnd: 1, noteId: 'b1' });
+
+    const downRow = navigateNoteSelection(
+      bars,
+      { measureStart: 1, measureEnd: 1, noteId: 'b2' },
+      systems,
+      'down'
+    );
+    expect(downRow).toEqual({ measureStart: 3, measureEnd: 3, noteId: 'd2' });
+
+    const upRow = navigateNoteSelection(bars, downRow, systems, 'up');
+    expect(upRow).toEqual({ measureStart: 1, measureEnd: 1, noteId: 'b2' });
   });
 });

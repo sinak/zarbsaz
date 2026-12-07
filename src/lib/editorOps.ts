@@ -590,3 +590,112 @@ export function moveSelectedNotesVertically(
     moved: true,
   };
 }
+
+/**
+ * Move selection focus (without mutating notes):
+ * - left/right: step to previous/next note across bars
+ * - up/down: step to the matching bar & note position one staff row up/down
+ * - jumpByBar (Shift+Left/Right): jump focus to the previous/next bar
+ */
+export function navigateNoteSelection(
+  measures: Measure[],
+  selection: ScoreSelection | null,
+  systems: Array<{ measureIndices: number[] }>,
+  direction: 'left' | 'right' | 'up' | 'down',
+  jumpByBar = false
+): ScoreSelection | null {
+  if (measures.length === 0) return null;
+
+  const pickBarFocus = (mIdx: number): ScoreSelection => {
+    const m = measures[mIdx];
+    if (m && !m.isRepeatPrevious && m.notes.length > 0) {
+      return { measureStart: mIdx, measureEnd: mIdx, noteId: m.notes[0].id };
+    }
+    return { measureStart: mIdx, measureEnd: mIdx };
+  };
+
+  if (jumpByBar && (direction === 'left' || direction === 'right')) {
+    const curM = selection
+      ? direction === 'left'
+        ? selection.measureStart
+        : selection.measureEnd
+      : 0;
+    const nextM =
+      direction === 'left'
+        ? Math.max(0, curM - 1)
+        : Math.min(measures.length - 1, curM + 1);
+    return pickBarFocus(nextM);
+  }
+
+  // Build flat list of all non-repeat notes in reading order
+  const flat: Array<{ measureIndex: number; noteIndex: number; noteId: string }> = [];
+  for (let mIdx = 0; mIdx < measures.length; mIdx += 1) {
+    const m = measures[mIdx];
+    if (m.isRepeatPrevious) continue;
+    for (let nIdx = 0; nIdx < m.notes.length; nIdx += 1) {
+      flat.push({ measureIndex: mIdx, noteIndex: nIdx, noteId: m.notes[nIdx].id });
+    }
+  }
+  if (flat.length === 0) return selection;
+
+  const range = getNormalizedNoteRange(measures, selection);
+
+  if (direction === 'left' || direction === 'right') {
+    if (!range) {
+      // Nothing note-selected yet: focus first note of selected measure (or first note of piece)
+      const anchorM = selection?.measureStart ?? 0;
+      const inBar = flat.find((f) => f.measureIndex >= anchorM) ?? flat[0];
+      return { measureStart: inBar.measureIndex, measureEnd: inBar.measureIndex, noteId: inBar.noteId };
+    }
+
+    const anchorM = direction === 'left' ? range.startMeasure : range.endMeasure;
+    const anchorN = direction === 'left' ? range.startNoteIndex : range.endNoteIndex;
+    const curFlatIdx = flat.findIndex(
+      (f) => f.measureIndex === anchorM && f.noteIndex === anchorN
+    );
+    if (curFlatIdx < 0) return pickBarFocus(anchorM);
+
+    const nextFlatIdx =
+      direction === 'left'
+        ? Math.max(0, curFlatIdx - 1)
+        : Math.min(flat.length - 1, curFlatIdx + 1);
+    const target = flat[nextFlatIdx];
+    return {
+      measureStart: target.measureIndex,
+      measureEnd: target.measureIndex,
+      noteId: target.noteId,
+    };
+  }
+
+  // Vertical focus navigation (up / down one staff row)
+  const curMeasure = range ? range.startMeasure : selection?.measureStart ?? 0;
+  const curNoteIdx = range ? range.startNoteIndex : 0;
+  const curSysIdx = systems.findIndex((s) => s.measureIndices.includes(curMeasure));
+  if (curSysIdx < 0) return selection;
+
+  const targetSysIdx = direction === 'up' ? curSysIdx - 1 : curSysIdx + 1;
+  if (targetSysIdx < 0 || targetSysIdx >= systems.length) return selection;
+
+  const curCol = systems[curSysIdx].measureIndices.indexOf(curMeasure);
+  const targetRow = systems[targetSysIdx].measureIndices;
+  const preferredCol = Math.min(Math.max(0, curCol), targetRow.length - 1);
+
+  let targetM = targetRow[preferredCol];
+  if (measures[targetM]?.isRepeatPrevious || (measures[targetM]?.notes.length ?? 0) === 0) {
+    const fallback = targetRow.find(
+      (idx) => !measures[idx]?.isRepeatPrevious && (measures[idx]?.notes.length ?? 0) > 0
+    );
+    if (fallback !== undefined) targetM = fallback;
+  }
+
+  const targetBar = measures[targetM];
+  if (!targetBar || targetBar.isRepeatPrevious || targetBar.notes.length === 0) {
+    return { measureStart: targetM, measureEnd: targetM };
+  }
+  const targetNIdx = Math.min(curNoteIdx, targetBar.notes.length - 1);
+  return {
+    measureStart: targetM,
+    measureEnd: targetM,
+    noteId: targetBar.notes[targetNIdx].id,
+  };
+}

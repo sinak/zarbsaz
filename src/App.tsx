@@ -65,6 +65,7 @@ import {
   insertNotesWithBarReflow,
   moveSelectedNotes,
   moveSelectedNotesVertically,
+  navigateNoteSelection,
 } from './lib/editorOps';
 import { useTheme } from './lib/theme';
 import { ScoreView, layoutSystems, type ScoreSelection } from './components/ScoreView';
@@ -748,34 +749,61 @@ export function App() {
     announce(`Deleted ${count} measure(s)`);
   }, [selection, activePage, isActivePageReadOnly, updateActivePage, announce]);
 
+  const getCurrentSystems = useCallback(() => {
+    if (!activePage) return [];
+    const isDesktop =
+      typeof window === 'undefined' ||
+      typeof window.matchMedia !== 'function' ||
+      window.matchMedia('(min-width: 901px)').matches;
+    const effectiveBarsPerLine = isDesktop
+      ? activePage.barsPerLine
+      : activePage.barsPerLine?.length === 1 && activePage.barsPerLine[0] <= 2
+        ? activePage.barsPerLine
+        : undefined;
+    return layoutSystems(
+      activePage.measures,
+      effectiveBarsPerLine,
+      isDesktop ? undefined : { maxBarsPerLine: 2, maxSystemWeight: 8.2 }
+    );
+  }, [activePage]);
+
+  const handleNavigateSelection = useCallback(
+    (direction: 'left' | 'right' | 'up' | 'down', jumpByBar: boolean) => {
+      if (!activePage) return;
+      const nextSel = navigateNoteSelection(
+        activePage.measures,
+        selection,
+        getCurrentSystems(),
+        direction,
+        jumpByBar
+      );
+      if (!nextSel) return;
+      setSelection(nextSel);
+      if (nextSel.noteId) {
+        const note = activePage.measures[nextSel.measureStart]?.notes.find(
+          (n) => n.id === nextSel.noteId
+        );
+        if (note) {
+          setActiveStroke(note.stroke);
+          setActiveDuration(note.duration);
+        }
+      }
+    },
+    [activePage, selection, getCurrentSystems]
+  );
+
   const handleMoveSelectedNotes = useCallback(
     (direction: 'left' | 'right' | 'up' | 'down') => {
       if (!activePage || !selection?.noteId || isActivePageReadOnly) return;
       const res =
         direction === 'left' || direction === 'right'
           ? moveSelectedNotes(activePage.measures, selection, direction)
-          : (() => {
-              const isDesktop =
-                typeof window === 'undefined' ||
-                typeof window.matchMedia !== 'function' ||
-                window.matchMedia('(min-width: 901px)').matches;
-              const effectiveBarsPerLine = isDesktop
-                ? activePage.barsPerLine
-                : activePage.barsPerLine?.length === 1 && activePage.barsPerLine[0] <= 2
-                  ? activePage.barsPerLine
-                  : undefined;
-              const systems = layoutSystems(
-                activePage.measures,
-                effectiveBarsPerLine,
-                isDesktop ? undefined : { maxBarsPerLine: 2, maxSystemWeight: 8.2 }
-              );
-              return moveSelectedNotesVertically(
-                activePage.measures,
-                selection,
-                systems,
-                direction
-              );
-            })();
+          : moveSelectedNotesVertically(
+              activePage.measures,
+              selection,
+              getCurrentSystems(),
+              direction
+            );
       if (!res.moved) return;
       updateActivePage((page) => ({
         ...page,
@@ -783,7 +811,7 @@ export function App() {
       }));
       setSelection(res.selection);
     },
-    [activePage, selection, isActivePageReadOnly, updateActivePage]
+    [activePage, selection, isActivePageReadOnly, updateActivePage, getCurrentSystems]
   );
 
   // Copy & Paste sections across pages (works even from shared read-only pages!)
@@ -1265,7 +1293,6 @@ export function App() {
           e.key === 'ArrowRight' ||
           e.key === 'ArrowUp' ||
           e.key === 'ArrowDown') &&
-        selection?.noteId &&
         !(e.target as HTMLElement)?.closest('[role="toolbar"]')
       ) {
         e.preventDefault();
@@ -1277,7 +1304,13 @@ export function App() {
               : e.key === 'ArrowUp'
                 ? 'up'
                 : 'down';
-        handleMoveSelectedNotes(dir);
+        if (e.altKey) {
+          // Option/Alt + Arrow moves the actual selected note(s)
+          handleMoveSelectedNotes(dir);
+        } else {
+          // Plain Arrow moves focus note-by-note (or row up/down); Shift + Left/Right jumps bars
+          handleNavigateSelection(dir, e.shiftKey);
+        }
         return;
       }
 
@@ -1314,8 +1347,8 @@ export function App() {
     handlePlay,
     handleInsertNote,
     handleDeleteSelected,
+    handleNavigateSelection,
     handleMoveSelectedNotes,
-    selection?.noteId,
     handleSelectStroke,
     handleSelectDuration,
   ]);
