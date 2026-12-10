@@ -699,3 +699,78 @@ export function navigateNoteSelection(
     noteId: targetBar.notes[targetNIdx].id,
   };
 }
+
+export interface MeasureBeatStatus {
+  status: 'ok' | 'incomplete' | 'overfull';
+  actualQuarterBeats: number;
+  capacityQuarterBeats: number;
+  /** Positive when beats are missing, negative when overfull, 0 when complete. */
+  missingQuarterBeats: number;
+  summary: string;
+}
+
+/** Format a beat delta (in quarter-note beats) as a concise musical note count. */
+export function formatBeatDelta(quarterBeats: number): string {
+  const abs = Math.abs(quarterBeats);
+  const units: Array<{ perQuarter: number; singular: string; plural: string; frac: string }> = [
+    { perQuarter: 1, singular: 'quarter note', plural: 'quarter notes', frac: '1/4' },
+    { perQuarter: 2, singular: 'eighth note', plural: 'eighth notes', frac: '1/8' },
+    { perQuarter: 4, singular: '16th note', plural: '16th notes', frac: '1/16' },
+    { perQuarter: 8, singular: '32nd note', plural: '32nd notes', frac: '1/32' },
+  ];
+  for (const u of units) {
+    const count = abs * u.perQuarter;
+    const rounded = Math.round(count);
+    if (rounded >= 1 && Math.abs(count - rounded) < 1e-3) {
+      return `${rounded} ${rounded === 1 ? u.singular : u.plural} (${rounded}/${u.perQuarter * 4})`;
+    }
+  }
+  return `${abs.toFixed(2)} beats`;
+}
+
+/** Check whether a measure's notes fill, under-fill, or over-fill the piece's time signature. */
+export function getMeasureBeatStatus(
+  measure: Measure,
+  timeSignature: TimeSignature
+): MeasureBeatStatus {
+  const capacity = getMeasureQuarterCapacity(timeSignature);
+  if (measure.isRepeatPrevious) {
+    return {
+      status: 'ok',
+      actualQuarterBeats: capacity,
+      capacityQuarterBeats: capacity,
+      missingQuarterBeats: 0,
+      summary: '',
+    };
+  }
+
+  const actual = measure.notes.reduce((sum, n) => sum + getNoteQuarterBeats(n), 0);
+  const diff = capacity - actual;
+
+  if (diff > 1e-4) {
+    return {
+      status: 'incomplete',
+      actualQuarterBeats: actual,
+      capacityQuarterBeats: capacity,
+      missingQuarterBeats: diff,
+      summary: `Missing ${formatBeatDelta(diff)} in this ${timeSignature.numerator}/${timeSignature.denominator} bar`,
+    };
+  }
+  if (diff < -1e-4) {
+    return {
+      status: 'overfull',
+      actualQuarterBeats: actual,
+      capacityQuarterBeats: capacity,
+      missingQuarterBeats: diff,
+      summary: `Bar exceeds ${timeSignature.numerator}/${timeSignature.denominator} by ${formatBeatDelta(-diff)}`,
+    };
+  }
+
+  return {
+    status: 'ok',
+    actualQuarterBeats: actual,
+    capacityQuarterBeats: capacity,
+    missingQuarterBeats: 0,
+    summary: '',
+  };
+}

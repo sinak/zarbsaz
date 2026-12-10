@@ -9,7 +9,7 @@ import {
   type TonbakPage,
 } from '../types/notation';
 import { computeBeamGroups, computeBeamSegments } from '../lib/beaming';
-import { getNormalizedNoteRange, isNoteInRange } from '../lib/editorOps';
+import { getMeasureBeatStatus, getNormalizedNoteRange, isNoteInRange } from '../lib/editorOps';
 import type { PlaybackPosition, TonbakPlayer } from '../lib/tonbakSynth';
 
 export interface ScoreSelection {
@@ -696,6 +696,7 @@ export const ScoreView: React.FC<ScoreViewProps> = React.memo(({
                 cursorX = mEndX;
 
                 const isLastMeasureOnPage = mIdx === page.measures.length - 1;
+                const beatStatus = getMeasureBeatStatus(measure, page.timeSignature);
                 const selectedMeasure = isMeasureSelected(mIdx);
                 const isMeasurePlaying = playingPosition?.measureIndex === mIdx;
                 const effectiveSourceIdx =
@@ -1177,6 +1178,39 @@ export const ScoreView: React.FC<ScoreViewProps> = React.memo(({
                           );
                         })}
                       </>
+                    )}
+
+                    {/* Incomplete / overfull bar indicator dot at the end of the bar (hidden in print) */}
+                    {beatStatus.status !== 'ok' && (
+                      <g
+                        className="score-incomplete-indicator"
+                        transform={`translate(${mEndX - (isLastMeasureOnPage ? 12 : 7)}, ${staffY})`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onSelectMeasure(mIdx, false);
+                        }}
+                        style={{ cursor: 'pointer' }}
+                        role="img"
+                        aria-label={`Bar ${mIdx + 1}: ${beatStatus.summary}`}
+                      >
+                        <title>{`Bar ${mIdx + 1}: ${beatStatus.summary}`}</title>
+                        <circle
+                          cx={0}
+                          cy={0}
+                          r={6.5}
+                          fill={
+                            beatStatus.status === 'incomplete'
+                              ? 'rgba(220, 38, 38, 0.22)'
+                              : 'rgba(217, 119, 6, 0.24)'
+                          }
+                        />
+                        <circle
+                          cx={0}
+                          cy={0}
+                          r={3.6}
+                          fill={beatStatus.status === 'incomplete' ? '#dc2626' : '#d97706'}
+                        />
+                      </g>
                     )}
 
                     {/* Measure end barline (double final barline on last measure) */}

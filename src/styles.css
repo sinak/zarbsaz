@@ -2861,7 +2861,8 @@ select:focus-visible {
   .mobile-fab-backdrop,
   .mobile-camera-fab,
   .sampler-mic-bar,
-  .score-selection-highlight {
+  .score-selection-highlight,
+  .score-incomplete-indicator {
     display: none !important;
   }
   .app-layout,

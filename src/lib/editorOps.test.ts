@@ -4,6 +4,7 @@ import {
   buildShiftNoteSelection,
   deleteSelectedNotes,
   extractSelectedNotes,
+  getMeasureBeatStatus,
   insertNotesWithBarReflow,
   moveSelectedNotes,
   moveSelectedNotesVertically,
@@ -209,5 +210,32 @@ describe('navigateNoteSelection (arrow focus navigation)', () => {
 
     const upRow = navigateNoteSelection(bars, downRow, systems, 'up');
     expect(upRow).toEqual({ measureStart: 1, measureEnd: 1, noteId: 'b2' });
+  });
+});
+
+describe('getMeasureBeatStatus (missing note indicator)', () => {
+  const ts68 = { numerator: 6, denominator: 8 };
+
+  it('reports ok for a full 6/8 bar and repeat measures', () => {
+    expect(getMeasureBeatStatus(makeSixEightBar('m1', 'a', 6), ts68).status).toBe('ok');
+    expect(
+      getMeasureBeatStatus({ id: 'm2', isRepeatPrevious: true, repeatBars: 1, notes: [] }, ts68)
+        .status
+    ).toBe('ok');
+  });
+
+  it('reports incomplete with missing note summary after deleting a note from a bar', () => {
+    const partial = makeSixEightBar('m1', 'a', 5); // 5 eighths in 6/8 -> missing 1 eighth
+    const res = getMeasureBeatStatus(partial, ts68);
+    expect(res.status).toBe('incomplete');
+    expect(res.missingQuarterBeats).toBeCloseTo(0.5);
+    expect(res.summary).toContain('1 eighth note');
+  });
+
+  it('reports overfull when notes exceed time signature capacity', () => {
+    const over = makeSixEightBar('m1', 'a', 7);
+    const res = getMeasureBeatStatus(over, ts68);
+    expect(res.status).toBe('overfull');
+    expect(res.summary).toContain('exceeds 6/8');
   });
 });
