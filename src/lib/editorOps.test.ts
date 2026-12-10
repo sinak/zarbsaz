@@ -7,6 +7,7 @@ import {
   getMeasureBeatStatus,
   insertNotesWithBarReflow,
   moveSelectedNotes,
+  moveSelectedNotesToTarget,
   moveSelectedNotesVertically,
   navigateNoteSelection,
 } from './editorOps';
@@ -237,5 +238,36 @@ describe('getMeasureBeatStatus (missing note indicator)', () => {
     const res = getMeasureBeatStatus(over, ts68);
     expect(res.status).toBe('overfull');
     expect(res.summary).toContain('exceeds 6/8');
+  });
+});
+
+describe('moveSelectedNotesToTarget (drag-and-drop)', () => {
+  const ts68 = { numerator: 6, denominator: 8 };
+
+  it('reorders a Shift+Click range within the same bar and ignores no-op drops', () => {
+    const bar = makeSixEightBar('m1', 'a', 6);
+    const sel = { measureStart: 0, measureEnd: 0, noteId: 'a2', noteEndId: 'a3' };
+
+    // Dropping right next to itself is a no-op
+    const noop = moveSelectedNotesToTarget([bar], ts68, sel, 0, 1);
+    expect(noop.moved).toBe(false);
+
+    // Drag [a2, a3] to the end of the bar (after a6, insertIdx = 6)
+    const moved = moveSelectedNotesToTarget([bar], ts68, sel, 0, 6);
+    expect(moved.moved).toBe(true);
+    expect(moved.measures[0].notes.map((n) => n.id)).toEqual(['a1', 'a4', 'a5', 'a6', 'a2', 'a3']);
+    expect(moved.selection).toEqual({ measureStart: 0, measureEnd: 0, noteId: 'a2', noteEndId: 'a3' });
+  });
+
+  it('moves selected notes into another bar and reflows if that bar overflows', () => {
+    const bars = [makeSixEightBar('m1', 'a', 6), makeSixEightBar('m2', 'b', 4)];
+    const sel = { measureStart: 0, measureEnd: 0, noteId: 'a5', noteEndId: 'a6' };
+
+    // Move [a5, a6] into bar 2 before b3 (insertIdx = 2) -> bar 2 becomes full (6 eighths), bar 1 has 4
+    const res = moveSelectedNotesToTarget(bars, ts68, sel, 1, 2);
+    expect(res.moved).toBe(true);
+    expect(res.measures[0].notes.map((n) => n.id)).toEqual(['a1', 'a2', 'a3', 'a4']);
+    expect(res.measures[1].notes.map((n) => n.id)).toEqual(['b1', 'b2', 'a5', 'a6', 'b3', 'b4']);
+    expect(res.selection).toEqual({ measureStart: 1, measureEnd: 1, noteId: 'a5', noteEndId: 'a6' });
   });
 });

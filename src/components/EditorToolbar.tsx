@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Copy,
+  Scissors,
   ClipboardPaste,
   Trash2,
   Plus,
@@ -45,6 +46,7 @@ interface EditorToolbarProps {
   onAddMeasure: () => void;
   onToggleRepeatMeasure: () => void;
   onCopySection: () => void;
+  onCutSection: () => void;
   onPasteSection: (mode: 'after' | 'replace') => void;
   onSaveSnippet: () => void;
   onUndo: () => void;
@@ -96,6 +98,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
   onAddMeasure,
   onToggleRepeatMeasure,
   onCopySection,
+  onCutSection,
   onPasteSection,
   onSaveSnippet,
   onUndo,
@@ -422,6 +425,16 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
           >
             <Copy size={14} aria-hidden="true" />
             <span>Copy</span>
+          </button>
+          <button
+            type="button"
+            className="tb-btn"
+            aria-disabled={!hasMeasureSelection && !selectedNote ? 'true' : undefined}
+            title="Cut selected measure(s) or note(s) (Cmd/Ctrl+X)"
+            onClick={() => (hasMeasureSelection || selectedNote) && onCutSection()}
+          >
+            <Scissors size={14} aria-hidden="true" />
+            <span>Cut</span>
           </button>
           <button
             type="button"

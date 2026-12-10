@@ -31,7 +31,18 @@ interface ScoreViewProps {
   onSelectMeasure: (measureIndex: number, shiftKey: boolean) => void;
   onClearSelection?: () => void;
   onQuickAddNote: (measureIndex: number) => void;
+  /** Optional drag-and-drop move callback for selected note(s) */
+  onMoveNotesToTarget?: (targetMeasureIdx: number, targetInsertIdx: number) => void;
   svgRef?: React.RefObject<SVGSVGElement | null>;
+}
+
+interface DropSlot {
+  measureIndex: number;
+  insertIndex: number;
+  x: number;
+  staffY: number;
+  topY: number;
+  bottomY: number;
 }
 
 const PAGE_WIDTH = 960;
@@ -418,6 +429,7 @@ export const ScoreView: React.FC<ScoreViewProps> = React.memo(({
   onSelectMeasure,
   onClearSelection,
   onQuickAddNote,
+  onMoveNotesToTarget,
   svgRef,
 }) => {
   const [isDesktop, setIsDesktop] = useState<boolean>(() =>
@@ -562,6 +574,107 @@ export const ScoreView: React.FC<ScoreViewProps> = React.memo(({
     [page.measures, selection]
   );
 
+  // Drag-and-drop state for moving selected note(s) with a live vertical drop-line indicator
+  const dropSlotsRef = React.useRef<DropSlot[]>([]);
+  dropSlotsRef.current = [];
+  const [draggingNotes, setDraggingNotes] = useState(false);
+  const [dropTarget, setDropTarget] = useState<DropSlot | null>(null);
+  const suppressNextClickRef = React.useRef(false);
+
+  const startNotePointerDrag = React.useCallback(
+    (
+      e: React.PointerEvent<SVGGElement>,
+      mIdx: number,
+      noteId: string,
+      alreadySelected: boolean
+    ) => {
+      if (!onMoveNotesToTarget || e.button !== 0 || e.shiftKey) return;
+      const startX = e.clientX;
+      const startY = e.clientY;
+      let activeDrag = false;
+      let latestTarget: DropSlot | null = null;
+
+      const findNearestSlot = (clientX: number, clientY: number): DropSlot | null => {
+        const svg = internalSvgRef.current;
+        const slots = dropSlotsRef.current;
+        if (!svg || slots.length === 0) return null;
+        const ctm = svg.getScreenCTM();
+        if (!ctm) return null;
+        const pt = svg.createSVGPoint();
+        pt.x = clientX;
+        pt.y = clientY;
+        const svgPt = pt.matrixTransform(ctm.inverse());
+
+        let best: DropSlot | null = null;
+        let bestDist = Infinity;
+        for (const slot of slots) {
+          const dx = svgPt.x - slot.x;
+          const dy = svgPt.y - (slot.staffY - 20);
+          // Weight vertical distance strongly so the drop line locks cleanly to the hovered staff row
+          const dist = Math.hypot(dx, dy * 3.5);
+          if (dist < bestDist) {
+            bestDist = dist;
+            best = slot;
+          }
+        }
+        return best;
+      };
+
+      const onPointerMove = (ev: PointerEvent) => {
+        const distPx = Math.hypot(ev.clientX - startX, ev.clientY - startY);
+        if (!activeDrag) {
+          if (distPx < 6) return;
+          activeDrag = true;
+          if (!alreadySelected) {
+            onSelectNote(mIdx, noteId, false);
+          }
+          setDraggingNotes(true);
+        }
+        ev.preventDefault();
+        const nextSlot = findNearestSlot(ev.clientX, ev.clientY);
+        if (
+          nextSlot?.measureIndex !== latestTarget?.measureIndex ||
+          nextSlot?.insertIndex !== latestTarget?.insertIndex
+        ) {
+          latestTarget = nextSlot;
+          setDropTarget(nextSlot);
+        }
+      };
+
+      const cleanup = () => {
+        window.removeEventListener('pointermove', onPointerMove);
+        window.removeEventListener('pointerup', onPointerUp);
+        window.removeEventListener('pointercancel', onPointerCancel);
+      };
+
+      const onPointerUp = () => {
+        cleanup();
+        if (activeDrag) {
+          suppressNextClickRef.current = true;
+          window.setTimeout(() => {
+            suppressNextClickRef.current = false;
+          }, 50);
+          if (latestTarget) {
+            onMoveNotesToTarget(latestTarget.measureIndex, latestTarget.insertIndex);
+          }
+        }
+        setDraggingNotes(false);
+        setDropTarget(null);
+      };
+
+      const onPointerCancel = () => {
+        cleanup();
+        setDraggingNotes(false);
+        setDropTarget(null);
+      };
+
+      window.addEventListener('pointermove', onPointerMove, { passive: false });
+      window.addEventListener('pointerup', onPointerUp);
+      window.addEventListener('pointercancel', onPointerCancel);
+    },
+    [onMoveNotesToTarget, onSelectNote]
+  );
+
   const isMeasureSelected = (mIdx: number) =>
     selection !== null &&
     !selection.noteId &&
@@ -572,12 +685,15 @@ export const ScoreView: React.FC<ScoreViewProps> = React.memo(({
     <div className="score-paper-wrap">
       <svg
         ref={setSvgRefs}
-        className="score-svg"
+        className={`score-svg${draggingNotes ? ' is-dragging-notes' : ''}`}
         viewBox={`0 0 ${pageWidth} ${totalHeight}`}
         width="100%"
         role="img"
         aria-label={`Tonbak sheet music: ${page.title}`}
-        onClick={() => onClearSelection?.()}
+        onClick={() => {
+          if (suppressNextClickRef.current) return;
+          onClearSelection?.();
+        }}
       >
         {/* Warm archival paper background (adapts to dark mode; prints pure white via @media print) */}
         <rect className="score-paper-bg" x={0} y={0} width={pageWidth} height={totalHeight} fill="var(--score-paper)" rx={6} />
@@ -726,6 +842,39 @@ export const ScoreView: React.FC<ScoreViewProps> = React.memo(({
                   nCursor += slotW;
                   return cx;
                 });
+
+                // Record exact SVG drop-slot positions for drag-and-drop insertion line
+                if (!measure.isRepeatPrevious) {
+                  const slotTopY = staffY - STEM_HEIGHT - 28;
+                  const slotBottomY = staffY + 14;
+                  if (measure.notes.length === 0) {
+                    dropSlotsRef.current.push({
+                      measureIndex: mIdx,
+                      insertIndex: 0,
+                      x: mStartX + mWidth / 2,
+                      staffY,
+                      topY: slotTopY,
+                      bottomY: slotBottomY,
+                    });
+                  } else {
+                    for (let sIdx = 0; sIdx <= measure.notes.length; sIdx += 1) {
+                      const sx =
+                        sIdx === 0
+                          ? Math.max(mStartX + 6, noteXs[0] - 11)
+                          : sIdx === measure.notes.length
+                            ? Math.min(mEndX - 10, noteXs[measure.notes.length - 1] + 11)
+                            : (noteXs[sIdx - 1] + noteXs[sIdx]) / 2;
+                      dropSlotsRef.current.push({
+                        measureIndex: mIdx,
+                        insertIndex: sIdx,
+                        x: sx,
+                        staffY,
+                        topY: slotTopY,
+                        bottomY: slotBottomY,
+                      });
+                    }
+                  }
+                }
 
                 const beamGroups = computeBeamGroups(measure.notes, page.timeSignature);
                 const beamedNoteIndices = new Set<number>();
@@ -937,11 +1086,24 @@ export const ScoreView: React.FC<ScoreViewProps> = React.memo(({
                               key={note.id}
                               data-note-id={note.id}
                               className="score-note"
+                              onPointerDown={(e) =>
+                                startNotePointerDrag(e, mIdx, note.id, isNoteSelected)
+                              }
                               onClick={(e) => {
                                 e.stopPropagation();
+                                if (suppressNextClickRef.current) return;
                                 onSelectNote(mIdx, note.id, e.shiftKey);
                               }}
-                              style={{ cursor: 'pointer' }}
+                              style={{
+                                cursor: onMoveNotesToTarget
+                                  ? draggingNotes
+                                    ? 'grabbing'
+                                    : isNoteSelected
+                                      ? 'grab'
+                                      : 'pointer'
+                                  : 'pointer',
+                                opacity: draggingNotes && isNoteSelected ? 0.38 : 1,
+                              }}
                             >
                               {/* Generous invisible hit area */}
                               <rect
@@ -1235,6 +1397,23 @@ export const ScoreView: React.FC<ScoreViewProps> = React.memo(({
             </g>
           );
         })}
+
+        {/* Live drag-and-drop insertion line indicator */}
+        {draggingNotes && dropTarget && (
+          <g className="score-drop-indicator" pointerEvents="none">
+            <line
+              x1={dropTarget.x}
+              y1={dropTarget.topY}
+              x2={dropTarget.x}
+              y2={dropTarget.bottomY}
+              stroke="var(--accent)"
+              strokeWidth={2.6}
+              strokeLinecap="round"
+            />
+            <circle cx={dropTarget.x} cy={dropTarget.topY} r={4} fill="var(--accent)" />
+            <circle cx={dropTarget.x} cy={dropTarget.bottomY} r={3.2} fill="var(--accent)" />
+          </g>
+        )}
       </svg>
     </div>
   );

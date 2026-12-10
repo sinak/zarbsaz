@@ -774,3 +774,107 @@ export function getMeasureBeatStatus(
     summary: '',
   };
 }
+
+/**
+ * Move the currently selected note (or Shift+Click note range) to a specific drop slot
+ * `(targetMeasureIdx, targetInsertIdx)` — e.g. from drag-and-drop on the score.
+ * Within the same bar, reorders cleanly in place. Across bars, removes the notes from
+ * their source bar(s) and inserts them at the target slot (reflowing any overflow).
+ */
+export function moveSelectedNotesToTarget(
+  measures: Measure[],
+  timeSignature: TimeSignature,
+  selection: ScoreSelection | null,
+  targetMeasureIdx: number,
+  targetInsertIdx: number
+): {
+  measures: Measure[];
+  selection: ScoreSelection | null;
+  moved: boolean;
+} {
+  const range = getNormalizedNoteRange(measures, selection);
+  if (
+    !range ||
+    !selection?.noteId ||
+    targetMeasureIdx < 0 ||
+    targetMeasureIdx >= measures.length ||
+    measures[targetMeasureIdx]?.isRepeatPrevious
+  ) {
+    return { measures, selection, moved: false };
+  }
+
+  // Same-bar drag-reorder
+  if (range.startMeasure === range.endMeasure && targetMeasureIdx === range.startMeasure) {
+    const bar = measures[targetMeasureIdx];
+    const clampedTarget = Math.max(0, Math.min(targetInsertIdx, bar.notes.length));
+    if (clampedTarget >= range.startNoteIndex && clampedTarget <= range.endNoteIndex + 1) {
+      return { measures, selection, moved: false };
+    }
+    const notes = [...bar.notes];
+    const blockLen = range.endNoteIndex - range.startNoteIndex + 1;
+    const block = notes.splice(range.startNoteIndex, blockLen);
+    const adjustedInsert =
+      clampedTarget > range.endNoteIndex + 1 ? clampedTarget - blockLen : clampedTarget;
+    notes.splice(adjustedInsert, 0, ...block);
+
+    const nextMeasures = measures.map((m, idx) =>
+      idx === targetMeasureIdx ? { ...m, notes } : m
+    );
+    return {
+      measures: nextMeasures,
+      selection: {
+        measureStart: targetMeasureIdx,
+        measureEnd: targetMeasureIdx,
+        noteId: block[0].id,
+        noteEndId: block.length > 1 ? block[block.length - 1].id : undefined,
+      },
+      moved: true,
+    };
+  }
+
+  // Cross-bar or multi-bar drag: extract selected notes, delete from source, insert at target
+  const movingNotes = extractSelectedNotes(measures, selection);
+  if (movingNotes.length === 0) {
+    return { measures, selection, moved: false };
+  }
+
+  // Count how many selected notes were before `targetInsertIdx` inside `targetMeasureIdx`
+  // so the insertion index stays accurate after deletion.
+  let removedBeforeTarget = 0;
+  if (targetMeasureIdx >= range.startMeasure && targetMeasureIdx <= range.endMeasure) {
+    const targetBar = measures[targetMeasureIdx];
+    for (let nIdx = 0; nIdx < Math.min(targetInsertIdx, targetBar.notes.length); nIdx += 1) {
+      if (isNoteInRange(range, targetMeasureIdx, nIdx)) {
+        removedBeforeTarget += 1;
+      }
+    }
+  }
+
+  const { measures: afterDelete } = deleteSelectedNotes(measures, selection);
+  const adjustedInsert = Math.max(0, targetInsertIdx - removedBeforeTarget);
+
+  const { measures: afterInsert, insertedLocations } = insertNotesWithBarReflow(
+    afterDelete,
+    timeSignature,
+    targetMeasureIdx,
+    adjustedInsert,
+    movingNotes
+  );
+
+  if (insertedLocations.length === 0) {
+    return { measures, selection, moved: false };
+  }
+
+  const first = insertedLocations[0];
+  const last = insertedLocations[insertedLocations.length - 1];
+  return {
+    measures: afterInsert,
+    selection: {
+      measureStart: first.measureIndex,
+      measureEnd: last.measureIndex,
+      noteId: first.noteId,
+      noteEndId: insertedLocations.length > 1 ? last.noteId : undefined,
+    },
+    moved: true,
+  };
+}

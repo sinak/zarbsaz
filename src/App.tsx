@@ -64,6 +64,7 @@ import {
   getNormalizedNoteRange,
   insertNotesWithBarReflow,
   moveSelectedNotes,
+  moveSelectedNotesToTarget,
   moveSelectedNotesVertically,
   navigateNoteSelection,
 } from './lib/editorOps';
@@ -822,6 +823,27 @@ export function App() {
     [activePage, selection, isActivePageReadOnly, updateActivePage, getCurrentSystems]
   );
 
+  const handleMoveNotesToTarget = useCallback(
+    (targetMeasureIdx: number, targetInsertIdx: number) => {
+      if (!activePage || !selection?.noteId || isActivePageReadOnly) return;
+      const res = moveSelectedNotesToTarget(
+        activePage.measures,
+        activePage.timeSignature,
+        selection,
+        targetMeasureIdx,
+        targetInsertIdx
+      );
+      if (!res.moved) return;
+      updateActivePage((page) => ({
+        ...page,
+        measures: res.measures,
+      }));
+      setSelection(res.selection);
+      announce(`Moved note(s) to bar ${targetMeasureIdx + 1}`);
+    },
+    [activePage, selection, isActivePageReadOnly, updateActivePage, announce]
+  );
+
   // Copy & Paste sections across pages (works even from shared read-only pages!)
   const handleCopySection = useCallback(() => {
     if (!selection || !activePage) return;
@@ -856,6 +878,12 @@ export function App() {
       `Copied ${slice.length} measure(s) (bars ${selection.measureStart + 1}–${selection.measureEnd + 1}) from "${activePage.title}"`
     );
   }, [selection, activePage, announce]);
+
+  const handleCutSection = useCallback(() => {
+    if (!selection || !activePage || isActivePageReadOnly) return;
+    handleCopySection();
+    handleDeleteSelected();
+  }, [selection, activePage, isActivePageReadOnly, handleCopySection, handleDeleteSelected]);
 
   const handlePasteSection = useCallback(
     (mode: 'after' | 'replace' = 'after') => {
@@ -1266,6 +1294,11 @@ export function App() {
         handleCopySection();
         return;
       }
+      if (cmd && e.key.toLowerCase() === 'x') {
+        e.preventDefault();
+        handleCutSection();
+        return;
+      }
       if (cmd && e.key.toLowerCase() === 'v') {
         e.preventDefault();
         handlePasteSection('after');
@@ -1349,6 +1382,7 @@ export function App() {
     authModalOpen,
     shareTarget,
     handleCopySection,
+    handleCutSection,
     handlePasteSection,
     handleUndo,
     handleRedo,
@@ -2090,6 +2124,7 @@ export function App() {
             onAddMeasure={handleAddMeasure}
             onToggleRepeatMeasure={handleToggleRepeatMeasure}
             onCopySection={handleCopySection}
+            onCutSection={handleCutSection}
             onPasteSection={handlePasteSection}
             onSaveSnippet={() => void handleSaveSnippet()}
             onUndo={handleUndo}
@@ -2119,6 +2154,7 @@ export function App() {
                 onSelectMeasure={handleSelectMeasure}
                 onClearSelection={() => setSelection(null)}
                 onQuickAddNote={(mIdx) => handleInsertNote(mIdx)}
+                onMoveNotesToTarget={isActivePageReadOnly ? undefined : handleMoveNotesToTarget}
                 svgRef={scoreSvgRef}
               />
             </div>

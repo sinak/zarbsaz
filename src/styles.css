@@ -1384,6 +1384,11 @@ select:focus-visible {
   user-select: none;
 }
 
+.score-svg.is-dragging-notes {
+  cursor: grabbing;
+  touch-action: none;
+}
+
 /* Zero-re-render 60fps playback highlights toggled directly on SVG nodes */
 .score-measure.is-playing-measure > .score-measure-hl {
   fill: rgba(217, 130, 43, 0.16) !important;
