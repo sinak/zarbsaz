@@ -180,10 +180,14 @@ const FLIP_STROKE: Record<string, string> = {
 
 /**
  * Vision models occasionally invert `^` (right-hand) and `v` (left-hand) polarity on
- * headerless dense 32nd-note strips. Because `tom` (؟) is unambiguously right-hand and
- * rapid 32nd-note rolls strictly alternate R-L-R-L, we can detect inverted bars cleanly:
- * whenever `tom` sits on even (0-based) slots and is overwhelmingly followed by right-hand
- * strokes (`bak_r`/`pelang_r`) instead of left-hand (`bak_l`/`pelang_l`), swap `^` <-> `v`.
+ * dense 32nd-note bars — sometimes across a whole strip, and sometimes only for one
+ * 4-note or 8-note beamed sub-group within a bar.
+ *
+ * In Bahman Rajabi 32nd-note exercises, Right hand (tom / bak_r / pelang_r) and
+ * Left hand (bak_l / pelang_l) strictly alternate on every 32nd note, and `tom` (؟)
+ * is unambiguously Right hand. When a bar is a rapid 32nd-note passage whose `tom`
+ * strokes consistently land on one parity (even or odd 0-based index), we normalize
+ * any stray `^` <-> `v` flips on individual slots to match that bar's R-L-R-L parity.
  */
 export function fixInvertedCaretPolarityInMeasures(measures: unknown[]): unknown[] {
   return measures.map((mRaw) => {
@@ -193,6 +197,39 @@ export function fixInvertedCaretPolarityInMeasures(measures: unknown[]): unknown
     const notes = m.notes as Array<Record<string, unknown>>;
     if (notes.length < 8) return mRaw;
 
+    const thirtySecondCount = notes.filter((n) => n?.duration === 'thirtysecond').length;
+    if (thirtySecondCount >= notes.length * 0.75) {
+      let evenToms = 0;
+      let oddToms = 0;
+      for (let i = 0; i < notes.length; i += 1) {
+        if (notes[i]?.stroke === 'tom') {
+          if (i % 2 === 0) evenToms += 1;
+          else oddToms += 1;
+        }
+      }
+
+      // Default right-hand parity is 0 (even 0-based slots: 1st, 3rd, 5th... note) unless
+      // all `tom`s sit strictly on odd slots.
+      if (evenToms === 0 || oddToms === 0) {
+        const rightParity = oddToms > 0 && evenToms === 0 ? 1 : 0;
+        return {
+          ...m,
+          notes: notes.map((n, idx) => {
+            const s = String(n?.stroke || '');
+            const expectRight = idx % 2 === rightParity;
+            if (expectRight && (s === 'bak_l' || s === 'pelang_l')) {
+              return { ...n, stroke: FLIP_STROKE[s] };
+            }
+            if (!expectRight && (s === 'bak_r' || s === 'pelang_r')) {
+              return { ...n, stroke: FLIP_STROKE[s] };
+            }
+            return n;
+          }),
+        };
+      }
+    }
+
+    // Fallback bar-wide check for rapid 16th-note alternating bars
     const rapidCount = notes.filter(
       (n) => n?.duration === 'thirtysecond' || n?.duration === 'sixteenth'
     ).length;

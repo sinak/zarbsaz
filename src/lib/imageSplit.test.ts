@@ -85,4 +85,22 @@ describe('imageSplit horizontal ink projection', () => {
       'bak_r', 'pelang_l', 'bak_r', 'pelang_l', 'pelang_r', 'pelang_l', 'tom', 'pelang_l',
     ]);
   });
+
+  it('fixes mid-bar half-flipped 32nd-note groups (e.g. first 8 notes inverted, last 8 normal)', () => {
+    const halfFlippedBar11 = {
+      notes: [
+        'tom', 'pelang_r', 'pelang_l', 'pelang_r', 'bak_l', 'pelang_r', 'pelang_l', 'pelang_r',
+        'tom', 'pelang_l', 'pelang_r', 'pelang_l', 'bak_r', 'pelang_l', 'pelang_r', 'pelang_l',
+      ].map((stroke) => ({ stroke, duration: 'thirtysecond' })),
+    };
+
+    const fixed = fixInvertedCaretPolarityInMeasures([halfFlippedBar11]) as Array<{
+      notes: Array<{ stroke: string }>;
+    }>;
+
+    expect(fixed[0].notes.map((n) => n.stroke)).toEqual([
+      'tom', 'pelang_l', 'pelang_r', 'pelang_l', 'bak_r', 'pelang_l', 'pelang_r', 'pelang_l',
+      'tom', 'pelang_l', 'pelang_r', 'pelang_l', 'bak_r', 'pelang_l', 'pelang_r', 'pelang_l',
+    ]);
+  });
 });
