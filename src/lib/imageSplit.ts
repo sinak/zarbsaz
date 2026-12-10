@@ -171,10 +171,85 @@ export async function prepareOcrStrips(
   });
 }
 
+const FLIP_STROKE: Record<string, string> = {
+  bak_r: 'bak_l',
+  bak_l: 'bak_r',
+  pelang_r: 'pelang_l',
+  pelang_l: 'pelang_r',
+};
+
+/**
+ * Vision models occasionally invert `^` (right-hand) and `v` (left-hand) polarity on
+ * headerless dense 32nd-note strips. Because `tom` (؟) is unambiguously right-hand and
+ * rapid 32nd-note rolls strictly alternate R-L-R-L, we can detect inverted bars cleanly:
+ * whenever `tom` sits on even (0-based) slots and is overwhelmingly followed by right-hand
+ * strokes (`bak_r`/`pelang_r`) instead of left-hand (`bak_l`/`pelang_l`), swap `^` <-> `v`.
+ */
+export function fixInvertedCaretPolarityInMeasures(measures: unknown[]): unknown[] {
+  return measures.map((mRaw) => {
+    if (!mRaw || typeof mRaw !== 'object') return mRaw;
+    const m = mRaw as Record<string, unknown>;
+    if (m.isRepeatPrevious || !Array.isArray(m.notes)) return mRaw;
+    const notes = m.notes as Array<Record<string, unknown>>;
+    if (notes.length < 8) return mRaw;
+
+    const rapidCount = notes.filter(
+      (n) => n?.duration === 'thirtysecond' || n?.duration === 'sixteenth'
+    ).length;
+    if (rapidCount < notes.length * 0.75) return mRaw;
+
+    let tomFollowedByRight = 0;
+    let tomFollowedByLeft = 0;
+    let evenLeft = 0;
+    let evenRight = 0;
+    let oddRight = 0;
+    let oddLeft = 0;
+
+    for (let i = 0; i < notes.length; i += 1) {
+      const s = String(notes[i]?.stroke || '');
+      const isR = s === 'bak_r' || s === 'pelang_r';
+      const isL = s === 'bak_l' || s === 'pelang_l';
+      if (i % 2 === 0) {
+        if (isR) evenRight += 1;
+        else if (isL) evenLeft += 1;
+      } else {
+        if (isR) oddRight += 1;
+        else if (isL) oddLeft += 1;
+      }
+      if (s === 'tom' && i + 1 < notes.length) {
+        const nextS = String(notes[i + 1]?.stroke || '');
+        if (nextS === 'bak_r' || nextS === 'pelang_r') tomFollowedByRight += 1;
+        else if (nextS === 'bak_l' || nextS === 'pelang_l') tomFollowedByLeft += 1;
+      }
+    }
+
+    const tomSignalInverted =
+      tomFollowedByRight >= 2 && tomFollowedByRight > tomFollowedByLeft * 2;
+    const paritySignalInverted =
+      oddRight >= 6 && oddRight > oddLeft * 2 && evenLeft >= 2 && evenLeft > evenRight;
+
+    if (!tomSignalInverted && !paritySignalInverted) return mRaw;
+
+    return {
+      ...m,
+      notes: notes.map((n) => {
+        const s = String(n?.stroke || '');
+        const flipped = FLIP_STROKE[s];
+        return flipped ? { ...n, stroke: flipped } : n;
+      }),
+    };
+  });
+}
+
 /** Merge parsed JSON responses from multiple horizontal strips of the same page. */
 export function mergeStripOcrResults(parts: Array<Record<string, unknown>>): Record<string, unknown> {
   if (parts.length === 0) return {};
-  if (parts.length === 1) return parts[0];
+  if (parts.length === 1) {
+    const only = parts[0];
+    return Array.isArray(only.measures)
+      ? { ...only, measures: fixInvertedCaretPolarityInMeasures(only.measures) }
+      : only;
+  }
 
   const first = parts[0];
   const measures: unknown[] = [];
@@ -182,7 +257,7 @@ export function mergeStripOcrResults(parts: Array<Record<string, unknown>>): Rec
 
   for (const part of parts) {
     if (Array.isArray(part.measures)) {
-      measures.push(...part.measures);
+      measures.push(...fixInvertedCaretPolarityInMeasures(part.measures));
     }
     if (Array.isArray(part.barsPerLine)) {
       for (const n of part.barsPerLine) {

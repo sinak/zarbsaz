@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   countStaffRowPeaks,
   findWhiteValleyY,
+  fixInvertedCaretPolarityInMeasures,
   mergeStripOcrResults,
   smoothProfile,
 } from './imageSplit';
@@ -56,5 +57,32 @@ describe('imageSplit horizontal ink projection', () => {
     expect(merged.subtitle).toBe('۵۲');
     expect(merged.barsPerLine).toEqual([2, 2, 2, 2, 2, 2, 2, 2, 2]);
     expect((merged.measures as unknown[]).length).toBe(3);
+  });
+
+  it('auto-corrects inverted ^/v polarity on rapid 32nd-note bars without touching normal bars', () => {
+    const invertedBar9 = {
+      notes: [
+        'bak_l', 'pelang_r', 'bak_l', 'pelang_r', 'pelang_l', 'pelang_r', 'tom', 'pelang_r',
+        'bak_l', 'pelang_r', 'bak_l', 'pelang_r', 'pelang_l', 'pelang_r', 'tom', 'pelang_r',
+      ].map((stroke) => ({ stroke, duration: 'thirtysecond' })),
+    };
+    const normalBar1 = {
+      notes: [
+        'bak_r', 'pelang_l', 'pelang_r', 'pelang_l', 'tom', 'pelang_l', 'pelang_r', 'pelang_l',
+        'bak_r', 'pelang_l', 'tom', 'pelang_l', 'bak_r', 'pelang_l', 'pelang_r', 'pelang_l',
+      ].map((stroke) => ({ stroke, duration: 'thirtysecond' })),
+    };
+
+    const fixed = fixInvertedCaretPolarityInMeasures([normalBar1, invertedBar9]) as Array<{
+      notes: Array<{ stroke: string }>;
+    }>;
+
+    // Normal Bar 1 stays untouched
+    expect(fixed[0].notes.map((n) => n.stroke)).toEqual(normalBar1.notes.map((n) => n.stroke));
+    // Inverted Bar 9 flips bak_l <-> bak_r and pelang_l <-> pelang_r while keeping tom intact
+    expect(fixed[1].notes.map((n) => n.stroke)).toEqual([
+      'bak_r', 'pelang_l', 'bak_r', 'pelang_l', 'pelang_r', 'pelang_l', 'tom', 'pelang_l',
+      'bak_r', 'pelang_l', 'bak_r', 'pelang_l', 'pelang_r', 'pelang_l', 'tom', 'pelang_l',
+    ]);
   });
 });

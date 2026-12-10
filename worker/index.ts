@@ -20,18 +20,21 @@ Notation guide for this book:
   - 6 eighth notes (two 3-note groups) or 12 sixteenth notes (two 6-note groups) = 6/8 (tempo ~96, tempoBeat "dotted-quarter").
   - 6 quarter beats per measure = 6/4 (tempo ~96, tempoBeat "quarter").
 - ALWAYS include "barsPerLine": an array with the exact number of measures printed on each staff line from top to bottom (e.g. [2, 2, 2, 2, 2, 2, 2, 2, 2] for 9 lines of 2 bars).
-- Stroke symbols ABOVE each notehead (pay close attention to curved arcs ◠ above ^ and v, and dots above v):
-  - "tom": dotless curved hook (تُم — center bass stroke)
-  - "bak_r": plain caret ^ WITHOUT arc (right-hand Bak; placement "center" for ^+, "edge" for ^̄)
-  - "bak_l": plain inverted caret v WITHOUT dot and WITHOUT arc (left-hand Bak; finger "=" for 2-finger center Bak)
-  - "pelang": inverted caret v WITH dot above v̇ (left-hand finger click; finger "1"=pinky, "2", "3", "=")
+- Stroke symbols ABOVE each notehead (pay close attention to vertex direction ^ vs v, curved arcs ◠ above ^ and v, and dots above v):
+  - "tom": dotless curved hook (تُم — center bass stroke, Right hand)
+  - "bak_r": plain caret ^ POINTING UP (sharp peak at TOP /\\, open at bottom) WITHOUT arc — Right-hand Bak (placement "center" for ^+, "edge" for ^̄)
+  - "bak_l": plain V-shape v POINTING DOWN (sharp point at BOTTOM \\/, open at top) WITHOUT dot and WITHOUT arc — Left-hand Bak (finger "=" for 2-finger center Bak)
+  - "pelang": V-shape v POINTING DOWN WITH dot above v̇ (left-hand finger click; finger "1"=pinky, "2", "3", "=")
   - "bak_pelang": dotted × (×̇ — simultaneous Bak R + Pelang L)
-  - "pelang_r": caret ^ WITH curved arc ◠ above it (right-hand 4-finger cascade)
-  - "pelang_l": inverted caret v WITH curved arc ◠ above it (left-hand 4-finger cascade)
-  - "chap": caret ^ with horizontal bar above (^̄ — right-hand edge Bak)
+  - "pelang_r": caret ^ POINTING UP (peak at TOP /\\) WITH curved arc ◠ above it — Right-hand 4-finger cascade
+  - "pelang_l": V-shape v POINTING DOWN (point at BOTTOM \\/) WITH curved arc ◠ above it — Left-hand 4-finger cascade
+  - "chap": caret ^ pointing UP with horizontal bar above (^̄ — right-hand edge Bak)
   - "riz": ^v with tremolo slashes (rizStyle "edge" for plain ^v, "pelang" for ^v̇, "full" for curved-arc ◠^v)
   - "eshareh": S-shaped soft Tom grace note before a Riz
   - "rest": rhythmic rest
+- CRITICAL accuracy checks before returning JSON:
+  1. Never swap ^ (peak at TOP = right hand: bak_r/pelang_r) and v (point at BOTTOM = left hand: bak_l/pelang_l). In continuous 32nd-note passages, right hand (tom, bak_r, pelang_r) and left hand (bak_l, pelang_l) strictly alternate; the note right after a "tom" is almost always left hand (v pointing DOWN).
+  2. Count noteheads carefully in every beamed group so every bar sums to the exact time signature (e.g., in 2/4 with two 3-beam groups, each group has 8 thirty-second notes = 16 notes per bar, never 15 or 17).
 - Grace notes: put preceding small beamed/slurred notes in "graceNotes" on the main note.
 - Measure repeat sign: % -> "isRepeatPrevious": true, "repeatBars": 1 (or 2 if vertical barline runs through %).
 - Durations: "whole", "half", "quarter", "eighth" (1 beam/flag), "sixteenth" (2 beams), "thirtysecond" (3 beams).
