@@ -714,7 +714,7 @@ export function App() {
     if (!selection || !activePage || isActivePageReadOnly) return;
 
     if (selection.noteId) {
-      const { measures: nextMeasures, removedCount } = deleteSelectedNotes(
+      const { measures: nextMeasures, removedCount, nextSelection } = deleteSelectedNotes(
         activePage.measures,
         selection
       );
@@ -723,7 +723,16 @@ export function App() {
         ...page,
         measures: nextMeasures,
       }));
-      setSelection({ measureStart: selection.measureStart, measureEnd: selection.measureStart });
+      setSelection(nextSelection);
+      if (nextSelection.noteId) {
+        const focusNote = nextMeasures[nextSelection.measureStart]?.notes.find(
+          (n) => n.id === nextSelection.noteId
+        );
+        if (focusNote) {
+          setActiveStroke(focusNote.stroke);
+          setActiveDuration(focusNote.duration);
+        }
+      }
       announce(`Deleted ${removedCount} note${removedCount === 1 ? '' : 's'}`);
       return;
     }

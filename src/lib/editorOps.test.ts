@@ -56,10 +56,21 @@ describe('Shift+Click note-range selection', () => {
     );
     expect(extractSelectedNotes(measures, sel).map((n) => n.id)).toEqual(['a5', 'a6', 'b1', 'b2']);
 
-    const { measures: afterDelete, removedCount } = deleteSelectedNotes(measures, sel);
+    const { measures: afterDelete, removedCount, nextSelection } = deleteSelectedNotes(measures, sel);
     expect(removedCount).toBe(4);
     expect(afterDelete[0].notes.map((n) => n.id)).toEqual(['a1', 'a2', 'a3', 'a4']);
     expect(afterDelete[1].notes.map((n) => n.id)).toEqual(['b3', 'b4', 'b5', 'b6']);
+    // Selects the note right before the deleted range ('a4') so you can immediately insert there
+    expect(nextSelection).toEqual({ measureStart: 0, measureEnd: 0, noteId: 'a4' });
+  });
+
+  it('selects the first remaining note when deleting note 0, or the bar when empty', () => {
+    const bar = [makeSixEightBar('m1', 'a', 2)];
+    const r1 = deleteSelectedNotes(bar, { measureStart: 0, measureEnd: 0, noteId: 'a1' });
+    expect(r1.nextSelection).toEqual({ measureStart: 0, measureEnd: 0, noteId: 'a2' });
+
+    const r2 = deleteSelectedNotes(r1.measures, r1.nextSelection);
+    expect(r2.nextSelection).toEqual({ measureStart: 0, measureEnd: 0 });
   });
 });
 

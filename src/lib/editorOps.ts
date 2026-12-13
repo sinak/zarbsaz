@@ -167,13 +167,23 @@ export function extractSelectedNotes(
   return result;
 }
 
-/** Delete all notes within a note-level selection, returning updated measures and removed count. */
+/**
+ * Delete all notes within a note-level selection, returning updated measures,
+ * removed count, and the next selection (preferring the note right before the
+ * deleted note/range so the user can immediately insert at that exact spot).
+ */
 export function deleteSelectedNotes(
   measures: Measure[],
   selection: ScoreSelection
-): { measures: Measure[]; removedCount: number } {
+): { measures: Measure[]; removedCount: number; nextSelection: ScoreSelection } {
   const range = getNormalizedNoteRange(measures, selection);
-  if (!range) return { measures, removedCount: 0 };
+  if (!range) {
+    return {
+      measures,
+      removedCount: 0,
+      nextSelection: { measureStart: selection.measureStart, measureEnd: selection.measureStart },
+    };
+  }
 
   let removedCount = 0;
   const nextMeasures = measures.map((m, mIdx) => {
@@ -186,7 +196,30 @@ export function deleteSelectedNotes(
     return { ...m, notes: kept };
   });
 
-  return { measures: nextMeasures, removedCount };
+  const startBar = nextMeasures[range.startMeasure];
+  let nextSelection: ScoreSelection = {
+    measureStart: range.startMeasure,
+    measureEnd: range.startMeasure,
+  };
+
+  if (startBar && startBar.notes.length > 0) {
+    if (range.startNoteIndex > 0) {
+      const prevNote = startBar.notes[Math.min(range.startNoteIndex - 1, startBar.notes.length - 1)];
+      nextSelection = {
+        measureStart: range.startMeasure,
+        measureEnd: range.startMeasure,
+        noteId: prevNote.id,
+      };
+    } else {
+      nextSelection = {
+        measureStart: range.startMeasure,
+        measureEnd: range.startMeasure,
+        noteId: startBar.notes[0].id,
+      };
+    }
+  }
+
+  return { measures: nextMeasures, removedCount, nextSelection };
 }
 
 /** Split a list of notes into what fits in one bar of `capacity` quarter beats, plus overflow. */
