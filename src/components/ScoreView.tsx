@@ -753,6 +753,17 @@ export const ScoreView: React.FC<ScoreViewProps> = React.memo(({
               {page.subtitle}
             </text>
           )}
+
+          {/* Compact symbol color key — visible only when printing in Color-Coded mode */}
+          <g className="score-print-color-key" transform="translate(112, 34)" fontSize="10" fontWeight="700" fontFamily="'Inter', sans-serif">
+            <text x={0} y={0} fill="var(--stroke-tom)">● Tom (؟)</text>
+            <text x={62} y={0} fill="var(--stroke-bak-r)">● Bak R (^)</text>
+            <text x={128} y={0} fill="var(--stroke-pelang)">● Pelang (v̇)</text>
+            <text x={200} y={0} fill="var(--stroke-chap)">● Edge (^̄)</text>
+            <text x={264} y={0} fill="var(--stroke-pelang-r)">● ◠^</text>
+            <text x={296} y={0} fill="var(--stroke-pelang-l)">● ◠v</text>
+            <text x={328} y={0} fill="var(--stroke-riz)">● Riz (^v)</text>
+          </g>
         </g>
 
         {/* Render each system (line of music) */}
@@ -1151,7 +1162,11 @@ export const ScoreView: React.FC<ScoreViewProps> = React.memo(({
                                           finger={g.finger}
                                           x={gx}
                                           y={staffY - 26}
-                                          color={symbolColor}
+                                          color={
+                                            isNotePlaying || isNoteSelected
+                                              ? symbolColor
+                                              : STROKE_INFO[g.stroke]?.color || symbolColor
+                                          }
                                           scale={0.72}
                                         />
                                       </g>

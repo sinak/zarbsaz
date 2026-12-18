@@ -77,7 +77,7 @@ import { ShareModal, type ShareTarget } from './components/ShareModal';
 import { SharedView } from './components/SharedView';
 import { SamplePickerModal } from './components/SamplePickerModal';
 import { SessionRecorderBar } from './components/SessionRecorderBar';
-import { SettingsModal } from './components/SettingsModal';
+import { SettingsModal, type PrintColorMode } from './components/SettingsModal';
 import { WelcomeModal } from './components/WelcomeModal';
 
 const STORAGE_BOOKS_KEY = 'zarbsaz_books_v6';
@@ -176,6 +176,23 @@ export function App() {
     setPreference: setThemePreference,
     toggleTheme,
   } = useTheme();
+
+  const [printColorMode, setPrintColorMode] = useState<PrintColorMode>(() => {
+    try {
+      return localStorage.getItem('zarbsaz_print_color_mode') === 'color' ? 'color' : 'bw';
+    } catch {
+      return 'bw';
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.dataset.printMode = printColorMode;
+    try {
+      localStorage.setItem('zarbsaz_print_color_mode', printColorMode);
+    } catch {
+      // ignore
+    }
+  }, [printColorMode]);
 
   // Public share route state (/?share=book:TOKEN or /?share=piece:TOKEN)
   const [publicShareRoute, setPublicShareRoute] = useState(parseShareQuery);
@@ -2237,6 +2254,8 @@ export function App() {
         themePreference={themePreference}
         systemTheme={systemTheme}
         onChangeTheme={setThemePreference}
+        printColorMode={printColorMode}
+        onChangePrintColorMode={setPrintColorMode}
         soundKit={soundKit}
         onChangeKit={(next) => {
           setSoundKit(next);

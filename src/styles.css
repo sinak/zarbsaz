@@ -2414,6 +2414,41 @@ select:focus-visible {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
 }
 
+.print-mode-segmented {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.print-color-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.print-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--ink);
+}
+
+.print-swatch-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.score-print-color-key {
+  display: none;
+}
+
 .settings-row {
   display: flex;
   align-items: center;
@@ -2831,31 +2866,53 @@ select:focus-visible {
 @media print {
   :root {
     color-scheme: light !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
     --score-paper: #ffffff;
     --score-title-bg: #ffffff;
     --score-title-border: #4a3e31;
-    --score-ink: #241e18;
-    --score-staff: #2b231b;
+    --score-ink: #1a1612;
+    --score-staff: #241e18;
     --score-badge-bg: #ffffff;
     --score-badge-ink: #555555;
     --ink-muted: #555555;
-    --stroke-tom: #9c3b1e;
-    --stroke-bak-r: #1e4d6b;
-    --stroke-bak-l: #2d6a4f;
-    --stroke-pelang: #1b7a5a;
-    --stroke-bak-pelang: #8c4a27;
-    --stroke-pelang-r: #7a4988;
-    --stroke-pelang-l: #6b4c7a;
-    --stroke-chap: #8f5b14;
-    --stroke-riz: #b0413e;
-    --stroke-eshareh: #5a6270;
-    --stroke-rest: #73706a;
+    /* Classic Black & White print default */
+    --stroke-tom: #1a1612;
+    --stroke-bak-r: #1a1612;
+    --stroke-bak-l: #1a1612;
+    --stroke-pelang: #1a1612;
+    --stroke-bak-pelang: #1a1612;
+    --stroke-pelang-r: #1a1612;
+    --stroke-pelang-l: #1a1612;
+    --stroke-chap: #1a1612;
+    --stroke-riz: #1a1612;
+    --stroke-eshareh: #1a1612;
+    --stroke-rest: #3f3a34;
+  }
+  :root[data-print-mode='color'] {
+    /* High-contrast, vivid print-safe symbol colors for instant sight-reading */
+    --stroke-tom: #c81e1e;
+    --stroke-bak-r: #1d4ed8;
+    --stroke-bak-l: #047857;
+    --stroke-pelang: #0f766e;
+    --stroke-bak-pelang: #b45309;
+    --stroke-pelang-r: #7e22ce;
+    --stroke-pelang-l: #a21caf;
+    --stroke-chap: #d97706;
+    --stroke-riz: #be123c;
+    --stroke-eshareh: #475569;
+    --stroke-rest: #52525b;
+  }
+  :root[data-print-mode='color'] .score-print-color-key {
+    display: inline;
   }
   html,
   body,
   #root {
     background: #fff !important;
-    color: #241e18 !important;
+    color: #1a1612 !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
   .top-bar,
   .sidebar,

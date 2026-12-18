@@ -1,7 +1,9 @@
 import React, { useEffect, useRef } from 'react';
-import { Settings, X, Sliders, Timer, Volume2, Printer, HelpCircle, Sun, Moon, Monitor } from 'lucide-react';
+import { Settings, X, Sliders, Timer, Volume2, Printer, HelpCircle, Sun, Moon, Monitor, Palette } from 'lucide-react';
 import { sharedTonbakSynth, TONBAK_KITS, type TonbakKitId } from '../lib/tonbakSynth';
 import type { ResolvedTheme, ThemePreference } from '../lib/theme';
+
+export type PrintColorMode = 'bw' | 'color';
 
 interface SettingsModalProps {
   open: boolean;
@@ -9,6 +11,8 @@ interface SettingsModalProps {
   themePreference: ThemePreference;
   systemTheme: ResolvedTheme;
   onChangeTheme: (pref: ThemePreference) => void;
+  printColorMode: PrintColorMode;
+  onChangePrintColorMode: (mode: PrintColorMode) => void;
   soundKit: TonbakKitId;
   onChangeKit: (kit: TonbakKitId) => void;
   metronomeOn: boolean;
@@ -33,6 +37,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   themePreference,
   systemTheme,
   onChangeTheme,
+  printColorMode,
+  onChangePrintColorMode,
   soundKit,
   onChangeKit,
   metronomeOn,
@@ -274,6 +280,41 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         )}
 
         <div className="settings-section" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div>
+            <span className="settings-label">Print Symbols</span>
+            <div className="theme-segmented print-mode-segmented" role="group" aria-label="Print symbol color mode">
+              <button
+                type="button"
+                className="theme-seg-btn"
+                aria-pressed={printColorMode === 'bw'}
+                onClick={() => onChangePrintColorMode('bw')}
+              >
+                <Printer size={14} aria-hidden="true" />
+                <span>Black &amp; White</span>
+              </button>
+              <button
+                type="button"
+                className="theme-seg-btn"
+                aria-pressed={printColorMode === 'color'}
+                onClick={() => onChangePrintColorMode('color')}
+              >
+                <Palette size={14} aria-hidden="true" />
+                <span>Color-Coded</span>
+              </button>
+            </div>
+            {printColorMode === 'color' && (
+              <div className="print-color-swatches" aria-label="Print color key">
+                <span className="print-swatch"><span className="print-swatch-dot" style={{ background: '#c81e1e' }} />Tom (؟)</span>
+                <span className="print-swatch"><span className="print-swatch-dot" style={{ background: '#1d4ed8' }} />Bak R (^)</span>
+                <span className="print-swatch"><span className="print-swatch-dot" style={{ background: '#0f766e' }} />Pelang (v̇)</span>
+                <span className="print-swatch"><span className="print-swatch-dot" style={{ background: '#d97706' }} />Edge (^̄)</span>
+                <span className="print-swatch"><span className="print-swatch-dot" style={{ background: '#7e22ce' }} />◠^</span>
+                <span className="print-swatch"><span className="print-swatch-dot" style={{ background: '#a21caf' }} />◠v</span>
+                <span className="print-swatch"><span className="print-swatch-dot" style={{ background: '#be123c' }} />Riz (^v)</span>
+              </div>
+            )}
+          </div>
+
           <button
             type="button"
             className="btn-secondary"
@@ -284,7 +325,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             }}
           >
             <Printer size={15} aria-hidden="true" />
-            <span>Print Score (White Background)</span>
+            <span>
+              {printColorMode === 'color'
+                ? 'Print Score (Color-Coded Symbols)'
+                : 'Print Score (Black & White)'}
+            </span>
           </button>
           {onShowIntro && (
             <button
